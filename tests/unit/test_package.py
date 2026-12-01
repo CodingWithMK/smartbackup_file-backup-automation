@@ -108,3 +108,50 @@ class TestCompressCLISurface:
         compress_cmd = click_app.commands.get("compress")
         assert compress_cmd is not None
         assert "compress" in compress_cmd.help.lower() or "archive" in compress_cmd.help.lower()
+
+
+class TestCLIPackageDecomposition:
+    """Verify the modular smartbackup.cli subpackage preserves full surface (Q10)."""
+
+    def test_cli_is_a_package_with_all_subcommands_registered(self):
+        """All 6 top-level subcommands/groups must be registered on smartbackup.cli.app."""
+        import smartbackup.cli as cli_pkg
+
+        assert hasattr(cli_pkg, "__path__"), "smartbackup.cli should be a package"
+
+        click_app = typer.main.get_command(cli_pkg.app)
+        commands = set(click_app.commands.keys())
+        for expected in ("restore", "compress", "watch", "schedule", "daemon", "config"):
+            assert expected in commands, f"Missing CLI subcommand: {expected}"
+
+        daemon_cmds = set(click_app.commands["daemon"].commands.keys())
+        assert {"install", "uninstall", "status", "clear-state"}.issubset(daemon_cmds)
+
+        config_cmds = set(click_app.commands["config"].commands.keys())
+        assert {"list", "get", "set", "unset", "exclude", "unexclude"}.issubset(config_cmds)
+
+    def test_cli_backward_compatible_reexports(self):
+        """Key symbols formerly in cli.py must remain importable from smartbackup.cli."""
+        import smartbackup.cli as cli_pkg
+
+        required = [
+            "app",
+            "daemon_app",
+            "config_app",
+            "main",
+            "__version__",
+            "console",
+            "_is_interactive_tty",
+            "_list_available_drives",
+            "_list_devices",
+            "_show_manifest",
+            "_verify_manifest",
+            "_resolve_device_target",
+            "SmartBackup",
+            "FolderSelector",
+            "DeviceWatcher",
+            "TerminalSpawner",
+            "get_device_name",
+        ]
+        for attr in required:
+            assert hasattr(cli_pkg, attr), f"Missing backward-compat export: {attr}"
