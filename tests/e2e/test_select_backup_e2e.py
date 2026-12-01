@@ -229,10 +229,7 @@ class TestSelectiveBackupE2E:
         backup_root = target / "Documents-Backup" / DEVICE
 
         assert (
-            SmartBackup().run(
-                custom_source=src, custom_target=target, device_name=DEVICE
-            )
-            is True
+            SmartBackup().run(custom_source=src, custom_target=target, device_name=DEVICE) is True
         )
 
         # Remove ALL files inside Projects

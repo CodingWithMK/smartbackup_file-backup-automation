@@ -99,9 +99,7 @@ class BackupEngine:
                 if self.config.backup_mode == "select" and self.config.selected_folders is not None
                 else None
             )
-            source_files = scanner.scan(
-                self.config.source_path, include_folders=scoped_folders
-            )
+            source_files = scanner.scan(self.config.source_path, include_folders=scoped_folders)
             if scoped_folders is not None:
                 self._record_workflow_step(
                     f"Scoped scan completed across {len(scoped_folders)} selected "
@@ -354,9 +352,7 @@ class BackupEngine:
                 except OSError:
                     pass
                 self._migrated_from_manifest_path = None
-            self.logger.success(
-                f"Manifest updated: {self._manifest.total_files} files tracked"
-            )
+            self.logger.success(f"Manifest updated: {self._manifest.total_files} files tracked")
         else:
             self.logger.warning("Failed to save manifest")
 
@@ -365,9 +361,7 @@ class BackupEngine:
         if not self.config.compress_format:
             return
         if self.is_dry_run:
-            self.logger.info(
-                f"Dry-run: skipping {self.config.compress_format} archive creation"
-            )
+            self.logger.info(f"Dry-run: skipping {self.config.compress_format} archive creation")
             return
 
         from smartbackup.core.compressor import BackupCompressor
@@ -585,7 +579,9 @@ class BackupEngine:
 
             # Collision Handling 1: Parent is a file, but needs to be a directory
             if dest_path.parent.exists() and not dest_path.parent.is_dir():
-                self.logger.warning(f"Collision: {dest_path.parent} is a file, but should be a directory. Deleting...")
+                self.logger.warning(
+                    f"Collision: {dest_path.parent} is a file, but should be a directory. Deleting..."
+                )
                 dest_path.parent.unlink()
 
             # Create target directory
@@ -593,7 +589,9 @@ class BackupEngine:
 
             # Collision Handling 2: Target is a directory, but needs to be a file
             if dest_path.exists() and dest_path.is_dir():
-                self.logger.warning(f"Collision: {dest_path} is a directory, but should be a file. Deleting...")
+                self.logger.warning(
+                    f"Collision: {dest_path} is a directory, but should be a file. Deleting..."
+                )
                 shutil.rmtree(dest_path)
 
             # Copy file with metadata, with fallback for file systems that don't support all attributes
@@ -601,15 +599,20 @@ class BackupEngine:
                 shutil.copy2(file_info.path, dest_path)
             except (OSError, PermissionError) as e:
                 # Fallback: basic copy + manual mtime preservation if copy2 fails (common on ExFAT/FAT32)
-                self.logger.warning(f"Full metadata copy failed for {file_info.relative_path}: {e}. Falling back to basic copy.")
+                self.logger.warning(
+                    f"Full metadata copy failed for {file_info.relative_path}: {e}. Falling back to basic copy."
+                )
                 shutil.copy(file_info.path, dest_path)
 
                 # Try to preserve at least the modification time
                 try:
                     import os
+
                     os.utime(dest_path, (file_info.mtime, file_info.mtime))
                 except Exception as ut_e:
-                    self.logger.warning(f"Could not preserve timestamp for {file_info.relative_path}: {ut_e}")
+                    self.logger.warning(
+                        f"Could not preserve timestamp for {file_info.relative_path}: {ut_e}"
+                    )
 
             return True, "OK"
 
@@ -658,17 +661,13 @@ class BackupEngine:
 
         self.logger.log_file = log_file
 
-        mode_label = (
-            "Selective (--select)" if self.config.backup_mode == "select" else "Full"
-        )
+        mode_label = "Selective (--select)" if self.config.backup_mode == "select" else "Full"
 
         selective_section = ""
         if self.config.backup_mode == "select":
             meta = self.config.selection_metadata
             selected_list = list(self.config.selected_folders or [])
-            available_count = (
-                len(meta.available_folders) if meta else len(selected_list)
-            )
+            available_count = len(meta.available_folders) if meta else len(selected_list)
             excluded_count = meta.excluded_folders_count if meta else 0
             source_root = (
                 meta.source_root if meta and meta.source_root else str(self.config.source_path)

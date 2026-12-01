@@ -171,12 +171,16 @@ class PathResolver:
             "Macintosh HD - Data",
             "Macbook",
             "Macbook - Data",
-            ".timemachine"
-            }
+            ".timemachine",
+        }
 
         if volumes_path.exists():
             for volume in volumes_path.iterdir():
-                if volume.is_dir() and volume.name not in excluded_names and not volume.name.startswith("."):
+                if (
+                    volume.is_dir()
+                    and volume.name not in excluded_names
+                    and not volume.name.startswith(".")
+                ):
                     try:
                         _, _, free = shutil.disk_usage(volume)
                         drives.append((volume, volume.name, free))

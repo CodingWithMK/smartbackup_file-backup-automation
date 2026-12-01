@@ -85,11 +85,15 @@ class TestAutoDetectE2E:
         """Multi-partition mounts in one scan allow exactly 1 prompt."""
         partition1 = tmp_path / "Partition_Data"
         (partition1 / "Documents-Backup" / "Work-PC").mkdir(parents=True)
-        (partition1 / "Documents-Backup" / "Work-PC" / ".smartbackup_manifest.json").write_text("{}")
+        (partition1 / "Documents-Backup" / "Work-PC" / ".smartbackup_manifest.json").write_text(
+            "{}"
+        )
 
         partition2 = tmp_path / "Partition_Recovery"
         (partition2 / "Documents-Backup" / "Work-PC").mkdir(parents=True)
-        (partition2 / "Documents-Backup" / "Work-PC" / ".smartbackup_manifest.json").write_text("{}")
+        (partition2 / "Documents-Backup" / "Work-PC" / ".smartbackup_manifest.json").write_text(
+            "{}"
+        )
 
         state_file = tmp_path / "debounce_state.json"
         prompt_targets = []

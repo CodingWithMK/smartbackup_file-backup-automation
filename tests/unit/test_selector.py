@@ -85,11 +85,11 @@ class TestFolderSelectorInteraction:
             tmp_path,
             console=console,
             key_reader=_scripted_keys(
-                KeyAction.DOWN,    # cursor -> Beta
+                KeyAction.DOWN,  # cursor -> Beta
                 KeyAction.TOGGLE,  # select Beta
-                KeyAction.DOWN,    # cursor -> Gamma
+                KeyAction.DOWN,  # cursor -> Gamma
                 KeyAction.TOGGLE,  # select Gamma
-                KeyAction.UP,      # cursor -> Beta
+                KeyAction.UP,  # cursor -> Beta
                 KeyAction.CONFIRM,
             ),
         )
@@ -114,7 +114,7 @@ class TestFolderSelectorInteraction:
             key_reader=_scripted_keys(
                 KeyAction.TOGGLE_ALL,  # select all 3
                 KeyAction.TOGGLE_ALL,  # deselect all 3
-                KeyAction.TOGGLE,      # select Docs
+                KeyAction.TOGGLE,  # select Docs
                 KeyAction.CONFIRM,
             ),
         )
@@ -131,7 +131,7 @@ class TestFolderSelectorInteraction:
             console=console,
             key_reader=_scripted_keys(
                 KeyAction.CONFIRM,  # blocked: 0 selected -> shows inline error
-                KeyAction.TOGGLE,   # select Work
+                KeyAction.TOGGLE,  # select Work
                 KeyAction.CONFIRM,  # now succeeds
             ),
         )
@@ -272,7 +272,9 @@ class TestReadKeyPlatform:
 
         # Bare ESC: select returns empty list after 50ms -> CANCEL
         monkeypatch.setitem(
-            sys.modules, "select", types.SimpleNamespace(select=MagicMock(return_value=([], [], [])))
+            sys.modules,
+            "select",
+            types.SimpleNamespace(select=MagicMock(return_value=([], [], []))),
         )
         with patch("os.read", side_effect=[b"\x1b"]):
             assert _read_key_posix() == KeyAction.CANCEL

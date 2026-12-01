@@ -173,7 +173,9 @@ _ASCII_GLYPHS = _GlyphSet(
 
 def _resolve_glyphs(console: Console) -> _GlyphSet:
     """Choose Unicode glyphs when the console encoding supports them, else ASCII."""
-    encoding = getattr(console, "encoding", None) or getattr(sys.stdout, "encoding", None) or "utf-8"
+    encoding = (
+        getattr(console, "encoding", None) or getattr(sys.stdout, "encoding", None) or "utf-8"
+    )
     sample = (
         _UNICODE_GLYPHS.pointer
         + _UNICODE_GLYPHS.check
@@ -301,9 +303,7 @@ class FolderSelector:
             is_current = idx == cursor
             pointer = f"[bold cyan]{g.pointer}[/bold cyan]" if is_current else " "
             checkbox = (
-                f"[bold green]\\[{g.check}][/bold green]"
-                if item.selected
-                else "[dim]\\[ ][/dim]"
+                f"[bold green]\\[{g.check}][/bold green]" if item.selected else "[dim]\\[ ][/dim]"
             )
             safe_name = escape(item.name)
             if is_current:

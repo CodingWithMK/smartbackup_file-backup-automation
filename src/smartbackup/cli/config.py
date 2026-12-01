@@ -23,8 +23,7 @@ _CONFIG_KEYS = (
 
 def _reject_unknown_config_key(key: str) -> None:
     console.print(
-        f"[red]Unknown config key:[/red] {key}\n"
-        f"[dim]Valid keys:[/dim] {', '.join(_CONFIG_KEYS)}"
+        f"[red]Unknown config key:[/red] {key}\n[dim]Valid keys:[/dim] {', '.join(_CONFIG_KEYS)}"
     )
     raise typer.Exit(code=1)
 
@@ -90,8 +89,7 @@ def config_set_cmd(
 
     if key == "exclusions":
         console.print(
-            "[red]Use `smartbackup config exclude|unexclude <pattern>` "
-            "to manage exclusions.[/red]"
+            "[red]Use `smartbackup config exclude|unexclude <pattern>` to manage exclusions.[/red]"
         )
         raise typer.Exit(code=1)
 
@@ -103,9 +101,7 @@ def config_set_cmd(
         except ValueError:
             seconds = -1
         if seconds < 0:
-            console.print(
-                f"[red]Invalid value:[/red] {value!r} (expected an integer >= 0)"
-            )
+            console.print(f"[red]Invalid value:[/red] {value!r} (expected an integer >= 0)")
             raise typer.Exit(code=1)
         manager.set_auto_watch_cooldown(seconds)
         stored = str(seconds)
@@ -113,8 +109,7 @@ def config_set_cmd(
         sanitized = sanitize_device_name(value)
         if sanitized == "unknown-device":
             console.print(
-                "[red]Invalid value:[/red] device_name must contain at least "
-                "one letter or digit"
+                "[red]Invalid value:[/red] device_name must contain at least one letter or digit"
             )
             raise typer.Exit(code=1)
         manager.set_device_name(sanitized)

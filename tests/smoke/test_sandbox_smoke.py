@@ -204,9 +204,7 @@ class TestValidationFailureSmoke:
     """F11: failed path validation must never look like a successful backup."""
 
     @pytest.mark.parametrize("extra", [[], ["--dry-run"]])
-    def test_missing_target_exits_nonzero_and_creates_nothing(
-        self, tmp_path: Path, extra: list
-    ):
+    def test_missing_target_exits_nonzero_and_creates_nothing(self, tmp_path: Path, extra: list):
         env = _sandbox_env(tmp_path)
         src = tmp_path / "source"
         src.mkdir()
@@ -338,9 +336,7 @@ class TestConfigCliSmoke:
         assert "42" in got.stdout
 
         _assert_ok(_cli(["config", "unset", "auto_watch_cooldown"], env))
-        assert "auto_watch_cooldown" not in json.loads(
-            config_file.read_text(encoding="utf-8")
-        )
+        assert "auto_watch_cooldown" not in json.loads(config_file.read_text(encoding="utf-8"))
 
     def test_invalid_value_exits_nonzero(self, tmp_path: Path):
         env = _sandbox_env(tmp_path)

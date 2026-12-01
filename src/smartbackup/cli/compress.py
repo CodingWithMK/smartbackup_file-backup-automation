@@ -70,8 +70,7 @@ def _handle_compress(
     # Validate format
     if fmt not in SUPPORTED_FORMATS:
         logger.error(
-            f"Unsupported compression format: {fmt!r}. "
-            f"Use one of: {', '.join(SUPPORTED_FORMATS)}"
+            f"Unsupported compression format: {fmt!r}. Use one of: {', '.join(SUPPORTED_FORMATS)}"
         )
         raise typer.Exit(code=1)
 

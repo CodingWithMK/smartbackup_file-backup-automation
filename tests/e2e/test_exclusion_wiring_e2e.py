@@ -83,17 +83,13 @@ class TestExcludeFlagEndToEnd:
         assert not (_backup_root(target) / "image.iso").exists()
         assert (_backup_root(target) / "file1.txt").exists()
 
-    def test_patterns_written_before_the_run_still_apply(
-        self, source: Path, target: Path
-    ):
+    def test_patterns_written_before_the_run_still_apply(self, source: Path, target: Path):
         ConfigManager().add_exclusion("*.iso")
 
         _invoke(source, target)
         assert not (_backup_root(target) / "image.iso").exists()
 
-    def test_control_without_pattern_the_file_is_backed_up(
-        self, source: Path, target: Path
-    ):
+    def test_control_without_pattern_the_file_is_backed_up(self, source: Path, target: Path):
         """Scientific control: no pattern -> no exclusion."""
         _invoke(source, target)
 

@@ -575,9 +575,7 @@ class TestManifestHashingAndVerification:
     def test_calculate_hash_returns_none_on_error(self, tmp_path: Path) -> None:
         assert JsonManifestManager(tmp_path)._hash_file(tmp_path / "nonexistent.txt") is None
 
-    def test_verify_reports_error_when_file_unreadable_during_hashing(
-        self, tmp_path: Path
-    ) -> None:
+    def test_verify_reports_error_when_file_unreadable_during_hashing(self, tmp_path: Path) -> None:
         """Q1: stat() succeeds, open() raises PermissionError -> verify must report error."""
         manager = JsonManifestManager(tmp_path)
         target = tmp_path / "secret.bin"
@@ -648,9 +646,7 @@ class TestManifestHashingAndVerification:
         assert len(errors) == 1
         assert "Error hashing" in errors[0]
 
-    def test_verify_reports_error_when_file_replaced_by_directory(
-        self, tmp_path: Path
-    ) -> None:
+    def test_verify_reports_error_when_file_replaced_by_directory(self, tmp_path: Path) -> None:
         """Q1 edge case: target replaced by a directory with matching stat size -> IsADirectoryError."""
         manager = JsonManifestManager(tmp_path)
         dir_target = tmp_path / "corrupt_entry"

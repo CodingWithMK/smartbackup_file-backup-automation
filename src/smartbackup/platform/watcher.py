@@ -205,7 +205,9 @@ class DebounceLock:
                 with open(self.state_file, encoding="utf-8") as f:
                     data = json.load(f)
                     if isinstance(data, dict):
-                        state = {str(k): float(v) for k, v in data.items() if isinstance(v, (int, float))}
+                        state = {
+                            str(k): float(v) for k, v in data.items() if isinstance(v, (int, float))
+                        }
             except Exception:
                 state = {}
         self._memory_cache = state
@@ -271,7 +273,8 @@ class DebounceLock:
             # Prune entries older than 2x cooldown
             max_age = max(self.cooldown_seconds * 2, 600)
             self._memory_cache = {
-                k: v for k, v in self._memory_cache.items()
+                k: v
+                for k, v in self._memory_cache.items()
                 if (now - v) < max_age or k == "__last_global_prompt__"
             }
 

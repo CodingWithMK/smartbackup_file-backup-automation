@@ -65,9 +65,7 @@ class TestBackupCompressorValidation:
         with pytest.raises(FileNotFoundError):
             compressor.compress(source, output, "zip")
 
-    def test_compress_raises_on_file_as_source(
-        self, compressor: BackupCompressor, tmp_path: Path
-    ):
+    def test_compress_raises_on_file_as_source(self, compressor: BackupCompressor, tmp_path: Path):
         """Compressing a file (not directory) raises NotADirectoryError."""
         source = tmp_path / "a_file.txt"
         source.write_text("I am a file")
@@ -163,10 +161,7 @@ class TestTarGzCompression:
             file_names = [n for n in names if not tf.getmember(n).isdir()]
             assert "file1.txt" in file_names
             assert "file2.py" in file_names
-            assert (
-                str(Path("subdir/nested.txt")) in file_names
-                or "subdir/nested.txt" in file_names
-            )
+            assert str(Path("subdir/nested.txt")) in file_names or "subdir/nested.txt" in file_names
 
     def test_compress_tar_gz_preserves_directory_structure(
         self, compressor: BackupCompressor, sample_backup_dir: Path, tmp_path: Path
@@ -272,9 +267,7 @@ class TestAlreadyCompressed:
 class TestCompressionEdgeCases:
     """Tests for edge cases in compression."""
 
-    def test_compress_empty_directory_zip(
-        self, compressor: BackupCompressor, tmp_path: Path
-    ):
+    def test_compress_empty_directory_zip(self, compressor: BackupCompressor, tmp_path: Path):
         empty_dir = tmp_path / "empty"
         empty_dir.mkdir()
         output = tmp_path / "empty.zip"
@@ -283,9 +276,7 @@ class TestCompressionEdgeCases:
         assert result.exists()
         assert zipfile.is_zipfile(result)
 
-    def test_compress_empty_directory_tar_gz(
-        self, compressor: BackupCompressor, tmp_path: Path
-    ):
+    def test_compress_empty_directory_tar_gz(self, compressor: BackupCompressor, tmp_path: Path):
         empty_dir = tmp_path / "empty"
         empty_dir.mkdir()
         output = tmp_path / "empty.tar.gz"
@@ -306,9 +297,7 @@ class TestCompressionEdgeCases:
         assert result.exists()
         assert result.stat().st_size < large_file.stat().st_size
 
-    def test_compress_nested_directories(
-        self, compressor: BackupCompressor, tmp_path: Path
-    ):
+    def test_compress_nested_directories(self, compressor: BackupCompressor, tmp_path: Path):
         source = tmp_path / "nested_source"
         current = source
         for i in range(10):

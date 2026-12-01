@@ -157,9 +157,7 @@ class TestSqliteManifestCLI:
         assert show.exit_code == 0, show.output
         assert "sqlite" in show.output.lower()
 
-        verify = runner.invoke(
-            app, ["--verify", "--target", str(tgt), "--device-name", "CliSql"]
-        )
+        verify = runner.invoke(app, ["--verify", "--target", str(tgt), "--device-name", "CliSql"])
         assert verify.exit_code == 0, verify.output
 
         devices = runner.invoke(app, ["--list-devices", "--target", str(tgt)])
@@ -167,9 +165,7 @@ class TestSqliteManifestCLI:
         assert "CliSql" in devices.output
 
     def test_cli_invalid_manifest_format_exits_1(self, tmp_path: Path):
-        res = runner.invoke(
-            app, ["--target", str(tmp_path), "--manifest-format", "bogus"]
-        )
+        res = runner.invoke(app, ["--target", str(tmp_path), "--manifest-format", "bogus"])
         assert res.exit_code == 1
         assert "Unsupported manifest format" in res.output
 
@@ -206,9 +202,7 @@ class TestSelectCLIFlag:
         (src / "Projects").mkdir()
 
         with patch("smartbackup.cli._is_interactive_tty", return_value=False):
-            res = runner.invoke(
-                app, ["--select", "--source", str(src), "--target", str(tgt)]
-            )
+            res = runner.invoke(app, ["--select", "--source", str(src), "--target", str(tgt)])
 
         assert res.exit_code == 1
         assert "TTY" in res.output or "interactive terminal" in res.output
@@ -225,16 +219,12 @@ class TestSelectCLIFlag:
             patch("smartbackup.cli.FolderSelector.select", return_value=None),
             patch("smartbackup.cli.SmartBackup.run") as mock_run,
         ):
-            res = runner.invoke(
-                app, ["--select", "--source", str(src), "--target", str(tgt)]
-            )
+            res = runner.invoke(app, ["--select", "--source", str(src), "--target", str(tgt)])
 
         assert res.exit_code == 0, res.output
         mock_run.assert_not_called()
 
-    def test_select_forwards_selected_folders_and_metadata_to_smartbackup(
-        self, tmp_path: Path
-    ):
+    def test_select_forwards_selected_folders_and_metadata_to_smartbackup(self, tmp_path: Path):
         src = tmp_path / "src"
         tgt = tmp_path / "tgt"
         src.mkdir()
@@ -256,18 +246,14 @@ class TestSelectCLIFlag:
             patch("smartbackup.cli.FolderSelector.select", return_value=meta),
             patch("smartbackup.cli.SmartBackup.run", return_value=True) as mock_run,
         ):
-            res = runner.invoke(
-                app, ["--select", "--source", str(src), "--target", str(tgt)]
-            )
+            res = runner.invoke(app, ["--select", "--source", str(src), "--target", str(tgt)])
 
         assert res.exit_code == 0, res.output
         mock_run.assert_called_once()
         assert mock_run.call_args.kwargs["selected_folders"] == ["Projects"]
         assert mock_run.call_args.kwargs["selection_metadata"] is meta
 
-    def test_show_manifest_displays_selective_history_for_json_and_sqlite(
-        self, tmp_path: Path
-    ):
+    def test_show_manifest_displays_selective_history_for_json_and_sqlite(self, tmp_path: Path):
         for fmt in ("json", "sqlite"):
             src = tmp_path / f"src_{fmt}"
             tgt = tmp_path / f"tgt_{fmt}"
@@ -364,9 +350,7 @@ class TestQualityHardeningCLI:
         assert bad_verify.exit_code == 1
         assert "Error hashing" in bad_verify.output
 
-    def test_cli_exclude_with_regex_metacharacters_works_and_persists(
-        self, tmp_path: Path
-    ) -> None:
+    def test_cli_exclude_with_regex_metacharacters_works_and_persists(self, tmp_path: Path) -> None:
         src = tmp_path / "src"
         tgt = tmp_path / "tgt"
         src.mkdir()

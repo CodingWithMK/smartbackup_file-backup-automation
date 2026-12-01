@@ -20,10 +20,7 @@ SUPPORTED_MANIFEST_FORMATS: tuple[str, ...] = (
 
 def has_manifest(backup_dir: Path) -> bool:
     """Return True if *backup_dir* contains a JSON or SQLite SmartBackup manifest."""
-    return (
-        JsonManifestManager(backup_dir).exists()
-        or SqliteManifestManager(backup_dir).exists()
-    )
+    return JsonManifestManager(backup_dir).exists() or SqliteManifestManager(backup_dir).exists()
 
 
 def resolve_device_target(
@@ -119,9 +116,7 @@ def get_manifest_manager(
             resolved = ManifestFormat(normalized)
         except ValueError as exc:
             valid = ", ".join(SUPPORTED_MANIFEST_FORMATS)
-            raise ValueError(
-                f"Unsupported manifest format: {fmt!r}. Choose from: {valid}"
-            ) from exc
+            raise ValueError(f"Unsupported manifest format: {fmt!r}. Choose from: {valid}") from exc
 
     if resolved == ManifestFormat.SQLITE:
         return SqliteManifestManager(backup_path, logger=logger)

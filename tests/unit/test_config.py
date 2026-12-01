@@ -199,9 +199,7 @@ class TestConfigManager:
 class TestConfigManagerHardening:
     """Q3 regression tests: corrupt config warnings, backup preservation, and atomic saves."""
 
-    def test_load_missing_config_emits_no_warning(
-        self, capsys: pytest.CaptureFixture[str]
-    ) -> None:
+    def test_load_missing_config_emits_no_warning(self, capsys: pytest.CaptureFixture[str]) -> None:
         mock_logger = MagicMock()
         manager = ConfigManager(logger=mock_logger)
 
@@ -265,7 +263,9 @@ class TestConfigManagerHardening:
             "manifest_format": "sqlite"
         }
         assert not list(manager.config_dir.glob("config.*.tmp"))
-        assert any("Preserved corrupt configuration" in c[0][0] for c in mock_logger.warning.call_args_list)
+        assert any(
+            "Preserved corrupt configuration" in c[0][0] for c in mock_logger.warning.call_args_list
+        )
 
     def test_save_multiple_corrupt_backups_in_same_second_do_not_collide(self) -> None:
         manager = ConfigManager(logger=MagicMock())

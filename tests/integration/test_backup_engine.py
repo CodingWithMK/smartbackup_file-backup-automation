@@ -72,9 +72,7 @@ class TestBackupEngineIntegration:
         assert result2.copied_files == 0
         assert result2.skipped_files == copied_first
 
-    def test_custom_exclusions_applied_in_run_backup(
-        self, source_dir: Path, backup_dir: Path
-    ):
+    def test_custom_exclusions_applied_in_run_backup(self, source_dir: Path, backup_dir: Path):
         """Custom exclusion patterns must reach the scan (Phase 0 / F2)."""
         (source_dir / "image.iso").write_bytes(b"iso-image")
 
@@ -203,9 +201,7 @@ class TestDryRunBackupEngineIntegration:
         DryRunBackupEngine(config, BackupLogger(verbose=False)).run_backup()
         assert not list(backup_dir.rglob("*.zip"))
 
-    def test_dry_run_does_not_migrate_legacy_layout(
-        self, source_dir: Path, backup_dir: Path
-    ):
+    def test_dry_run_does_not_migrate_legacy_layout(self, source_dir: Path, backup_dir: Path):
         legacy_root = backup_dir / "TestBackup"
         legacy_root.mkdir()
         (legacy_root / "old.txt").write_text("legacy content")
@@ -223,9 +219,7 @@ class TestDryRunBackupEngineIntegration:
 class TestCompressionIntegration:
     """Tests for compression integrated with BackupEngine."""
 
-    def test_backup_without_compress_flag_no_archive(
-        self, source_dir: Path, backup_dir: Path
-    ):
+    def test_backup_without_compress_flag_no_archive(self, source_dir: Path, backup_dir: Path):
         config = BackupConfig(
             source_path=source_dir,
             backup_path=backup_dir,
@@ -239,9 +233,7 @@ class TestCompressionIntegration:
         assert len(list(backup_root.glob("*.zip"))) == 0
         assert len(list(backup_root.glob("*.tar.gz"))) == 0
 
-    def test_backup_with_compress_zip_creates_archive(
-        self, source_dir: Path, backup_dir: Path
-    ):
+    def test_backup_with_compress_zip_creates_archive(self, source_dir: Path, backup_dir: Path):
         config = BackupConfig(
             source_path=source_dir,
             backup_path=backup_dir,
@@ -257,9 +249,7 @@ class TestCompressionIntegration:
         assert len(zip_files) == 1
         assert zipfile.is_zipfile(zip_files[0])
 
-    def test_backup_with_compress_tar_gz_creates_archive(
-        self, source_dir: Path, backup_dir: Path
-    ):
+    def test_backup_with_compress_tar_gz_creates_archive(self, source_dir: Path, backup_dir: Path):
         config = BackupConfig(
             source_path=source_dir,
             backup_path=backup_dir,

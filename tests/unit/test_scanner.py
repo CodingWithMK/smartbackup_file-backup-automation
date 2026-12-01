@@ -246,9 +246,7 @@ class TestFileScanner:
 
         filt = ExclusionFilter(set(), set())
         logger = BackupLogger(verbose=False)
-        scanner = FileScanner(
-            filt, logger, use_hash=True, hash_all=True, max_size_for_hash=10
-        )
+        scanner = FileScanner(filt, logger, use_hash=True, hash_all=True, max_size_for_hash=10)
 
         files = scanner.scan(source)
         info = files[Path("big.txt")]
@@ -451,5 +449,7 @@ class TestFileScannerHashErrors:
         assert src.needs_update(bak, use_hash=False) is False
 
         # Control: no hash_error and matching size/mtime -> False
-        clean = FileInfo(Path("/a"), Path("a"), size=10, mtime=100.0, file_hash=None, hash_error=False)
+        clean = FileInfo(
+            Path("/a"), Path("a"), size=10, mtime=100.0, file_hash=None, hash_error=False
+        )
         assert clean.needs_update(bak, use_hash=True) is False

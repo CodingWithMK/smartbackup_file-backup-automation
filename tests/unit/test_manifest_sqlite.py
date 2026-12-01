@@ -304,9 +304,7 @@ class TestSqliteSelectiveManifest:
 class TestSqliteHardeningAndDeviceResolution:
     """Q1, Q6, and Q7 regression tests for SQLite manifest & resolve_device_target()."""
 
-    def test_verify_reports_error_when_file_unreadable_during_hashing(
-        self, tmp_path: Path
-    ) -> None:
+    def test_verify_reports_error_when_file_unreadable_during_hashing(self, tmp_path: Path) -> None:
         bak = tmp_path / "bak"
         bak.mkdir()
         target = bak / "data.bin"
@@ -364,7 +362,10 @@ class TestSqliteHardeningAndDeviceResolution:
         mgr = SqliteManifestManager(tmp_path, logger=mock_logger)
         manifest = mgr.create(tmp_path / "src")
 
-        with patch("smartbackup.manifest.sqlite_manifest.sqlite3.connect", side_effect=sqlite3.OperationalError("readonly")):
+        with patch(
+            "smartbackup.manifest.sqlite_manifest.sqlite3.connect",
+            side_effect=sqlite3.OperationalError("readonly"),
+        ):
             ok = mgr.save(manifest)
 
         assert ok is False

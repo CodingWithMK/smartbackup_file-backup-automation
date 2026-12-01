@@ -26,9 +26,7 @@ USER_GUIDE_FILES = {
     "tr": REPO_ROOT / "docs" / "i18n" / "USER_GUIDE.tr.md",
     "de": REPO_ROOT / "docs" / "i18n" / "USER_GUIDE.de.md",
 }
-ALL_LOCALIZED_DOCS = [
-    ("readme", lang, path) for lang, path in README_FILES.items()
-] + [
+ALL_LOCALIZED_DOCS = [("readme", lang, path) for lang, path in README_FILES.items()] + [
     ("user_guide", lang, path) for lang, path in USER_GUIDE_FILES.items()
 ]
 
@@ -128,7 +126,11 @@ class TestDocsLocalization:
         assert f"smartbackup {__version__}" in content
         assert f"v{__version__}" in content
 
-        expected_guide = {"en": "docs/USER_GUIDE.md", "tr": "USER_GUIDE.tr.md", "de": "USER_GUIDE.de.md"}[lang]
+        expected_guide = {
+            "en": "docs/USER_GUIDE.md",
+            "tr": "USER_GUIDE.tr.md",
+            "de": "USER_GUIDE.de.md",
+        }[lang]
         assert expected_guide in content
 
         required_tokens = [

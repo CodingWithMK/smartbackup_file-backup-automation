@@ -85,8 +85,7 @@ def _handle_restore(
         key = conflict.strip().lower()
         if key not in conflict_map:
             logger.error(
-                f"Invalid --conflict value: {conflict}. "
-                "Choose from: skip, overwrite, newer, rename"
+                f"Invalid --conflict value: {conflict}. Choose from: skip, overwrite, newer, rename"
             )
             raise typer.Exit(code=1)
         conflict_resolution = conflict_map[key]

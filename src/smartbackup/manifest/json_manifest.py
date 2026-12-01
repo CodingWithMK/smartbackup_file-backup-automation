@@ -42,9 +42,7 @@ class JsonManifestManager(ManifestManager):
             with open(self.manifest_path, encoding="utf-8") as f:
                 data = json.load(f)
             if not isinstance(data, dict):
-                raise ValueError(
-                    f"Manifest root must be a JSON object, got {type(data).__name__}"
-                )
+                raise ValueError(f"Manifest root must be a JSON object, got {type(data).__name__}")
             return Manifest.from_dict(data)
         except (
             json.JSONDecodeError,

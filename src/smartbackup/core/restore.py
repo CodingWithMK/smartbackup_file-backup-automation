@@ -104,17 +104,13 @@ class RestoreEngine:
         self.backup_folder = backup_folder
 
         # Build backup target path with optional device subfolder
-        self.backup_target = resolve_device_target(
-            backup_path / backup_folder, device_name or None
-        )
+        self.backup_target = resolve_device_target(backup_path / backup_folder, device_name or None)
 
         self.target_path = target_path
         self.logger = logger or BackupLogger(verbose=True)
         self.result = RestoreResult()
         self._lock = threading.Lock()
-        self._manifest_manager = get_manifest_manager(
-            self.backup_target, logger=self.logger
-        )
+        self._manifest_manager = get_manifest_manager(self.backup_target, logger=self.logger)
 
     def restore(
         self,

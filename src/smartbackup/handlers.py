@@ -84,7 +84,9 @@ class FallbackHandler:
                     local_backup.mkdir(parents=True, exist_ok=True)
                 except OSError as e:
                     self.last_cancelled = True
-                    self.logger.error(f"Could not create local backup directory {local_backup}: {e}")
+                    self.logger.error(
+                        f"Could not create local backup directory {local_backup}: {e}"
+                    )
                     return None
                 self.logger.info(f"Local backup directory created: {local_backup}")
                 return local_backup

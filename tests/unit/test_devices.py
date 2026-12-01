@@ -26,9 +26,7 @@ class TestDeviceDetectorValidation:
         detector = DeviceDetector(BackupLogger(verbose=False))
         assert detector.validate_device(tmp_path / "nonexistent") is False
 
-    def test_validate_device_unwritable_dir(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_validate_device_unwritable_dir(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         def deny_write(self, *args, **kwargs):
             raise PermissionError("read-only")
 
@@ -60,9 +58,7 @@ class TestDeviceDetectorValidation:
 class TestDeviceDetectorDiscovery:
     """Tests for DeviceDetector.find_backup_device() (Q12d)."""
 
-    def test_returns_none_when_no_external_drives_found(
-        self, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_returns_none_when_no_external_drives_found(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(PathResolver, "find_external_drives", staticmethod(lambda: []))
         logger = MagicMock(spec=BackupLogger)
 
@@ -123,9 +119,7 @@ class TestDeviceDetectorDiscovery:
         logger = MagicMock(spec=BackupLogger)
 
         detector = DeviceDetector(logger)
-        selected = detector.find_backup_device(
-            required_space=10 * GB, preferred_label="backupssd"
-        )
+        selected = detector.find_backup_device(required_space=10 * GB, preferred_label="backupssd")
         assert selected == preferred
         logger.success.assert_called_once()
         assert "Preferred drive found: BackupSSD" in logger.success.call_args[0][0]
@@ -148,9 +142,7 @@ class TestDeviceDetectorDiscovery:
         logger = MagicMock(spec=BackupLogger)
 
         detector = DeviceDetector(logger)
-        selected = detector.find_backup_device(
-            required_space=20 * GB, preferred_label="BackupSSD"
-        )
+        selected = detector.find_backup_device(required_space=20 * GB, preferred_label="BackupSSD")
         assert selected == other_spacious
 
     def test_single_suitable_drive_selected_directly(

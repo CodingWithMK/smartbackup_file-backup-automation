@@ -89,9 +89,7 @@ class TestChangeDetector:
             ),
         }
 
-        new_files, modified_files, _ = detector.detect_changes(
-            source_files, backup_dir, logger
-        )
+        new_files, modified_files, _ = detector.detect_changes(source_files, backup_dir, logger)
 
         assert len(new_files) == 0
         assert len(modified_files) == 0
@@ -104,9 +102,7 @@ class TestChangeDetector:
         orphan_file = backup_dir / "orphan.txt"
         orphan_file.write_text("orphan content")
 
-        new_files, modified_files, deleted_files = detector.detect_changes(
-            {}, backup_dir, logger
-        )
+        new_files, modified_files, deleted_files = detector.detect_changes({}, backup_dir, logger)
 
         assert len(new_files) == 0
         assert len(modified_files) == 0
@@ -169,9 +165,7 @@ class TestChangeDetector:
             ),
         }
 
-        new_files, modified_files, _ = detector.detect_changes(
-            source_files, backup_dir, logger
-        )
+        new_files, modified_files, _ = detector.detect_changes(source_files, backup_dir, logger)
 
         assert len(new_files) == 1
         assert len(modified_files) == 1

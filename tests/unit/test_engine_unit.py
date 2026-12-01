@@ -52,9 +52,7 @@ class TestBackupEngineUnit:
         engine = BackupEngine(config, BackupLogger(verbose=False))
         assert engine._validate_paths() is False
 
-    def test_copy_single_file(
-        self, engine: BackupEngine, source_dir: Path, backup_dir: Path
-    ):
+    def test_copy_single_file(self, engine: BackupEngine, source_dir: Path, backup_dir: Path):
         """Single file copying should work."""
         file_info = FileInfo(
             path=source_dir / "file1.txt",
@@ -157,9 +155,7 @@ class TestBackupEngineUnit:
         assert not obsolete_dir.exists()
         assert engine.result.deleted_files == 1
 
-    def test_migration_skips_missing_files(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_migration_skips_missing_files(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         """Migration should not crash if a file disappears during iteration."""
         backup_root = tmp_path / "Documents-Backup"
         backup_root.mkdir()
@@ -298,7 +294,9 @@ class TestLegacyMigrationRollback:
         def fail_final_and_locked_rollback(self_path: Path, target: Path):
             if target.name == "WorkLaptop" and self_path.name.startswith(".migration_temp_"):
                 raise OSError("rename blocked")
-            if self_path.name == "locked.txt" and self_path.parent.name.startswith(".migration_temp_"):
+            if self_path.name == "locked.txt" and self_path.parent.name.startswith(
+                ".migration_temp_"
+            ):
                 raise OSError("file handle locked")
             return real_rename(self_path, target)
 

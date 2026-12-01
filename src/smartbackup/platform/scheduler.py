@@ -43,9 +43,7 @@ class SchedulerHelper:
         cli_cmd = build_cli_command()
         program_path = cli_cmd[0]
         arguments = " ".join(cli_cmd[1:])
-        tr_value = (
-            f'\\"{program_path}\\" {arguments}' if arguments else f'\\"{program_path}\\"'
-        )
+        tr_value = f'\\"{program_path}\\" {arguments}' if arguments else f'\\"{program_path}\\"'
 
         instructions = (
             f"[bold]To set up automatic backup on Windows:[/bold]\n\n"
@@ -59,11 +57,7 @@ class SchedulerHelper:
             f"Or run the following command as Administrator:"
         )
 
-        cmd = (
-            f'schtasks /create /tn "{task_name}" '
-            f'/tr "{tr_value}" '
-            f"/sc hourly /mo {interval_hours}"
-        )
+        cmd = f'schtasks /create /tn "{task_name}" /tr "{tr_value}" /sc hourly /mo {interval_hours}'
 
         console.print()
         console.print(Panel(instructions, title="Windows Setup", style="cyan", expand=False))
@@ -261,10 +255,15 @@ WantedBy=timers.target"""
             # Unload any previous instance
             subprocess.run(["launchctl", "unload", str(plist_path)], capture_output=True)
             # Load new plist
-            res = subprocess.run(["launchctl", "load", str(plist_path)], capture_output=True, text=True)
+            res = subprocess.run(
+                ["launchctl", "load", str(plist_path)], capture_output=True, text=True
+            )
             if res.returncode == 0:
                 return True, f"macOS LaunchAgent registered and started at {plist_path}"
-            return False, f"LaunchAgent written to {plist_path} but launchctl load returned error: {res.stderr.strip()}"
+            return (
+                False,
+                f"LaunchAgent written to {plist_path} but launchctl load returned error: {res.stderr.strip()}",
+            )
         except Exception as e:
             return False, f"Failed to install macOS LaunchAgent: {e}"
 
@@ -340,7 +339,7 @@ WantedBy=timers.target"""
         cmd = (
             f'schtasks /create /tn "{task_name}" '
             f'/tr "\\"{cli_cmd[0]}\\" {tr_args}" '
-            f'/sc onlogon /rl highest /f'
+            f"/sc onlogon /rl highest /f"
         )
         try:
             res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
@@ -486,7 +485,13 @@ WantedBy=default.target
                     details = "Running"
                     # Try to get MainPID
                     show_res = subprocess.run(
-                        ["systemctl", "--user", "show", "smartbackup-watcher.service", "--property=MainPID"],
+                        [
+                            "systemctl",
+                            "--user",
+                            "show",
+                            "smartbackup-watcher.service",
+                            "--property=MainPID",
+                        ],
                         capture_output=True,
                         text=True,
                     )
@@ -506,4 +511,3 @@ WantedBy=default.target
             "service_path": str(service_path) if installed else None,
             "details": details,
         }
-

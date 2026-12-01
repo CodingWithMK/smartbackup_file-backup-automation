@@ -161,9 +161,7 @@ class TestWatchCooldownResolution:
         assert result.exit_code == 0
         assert captured["cooldown"] == 300
 
-    def test_watch_corrupt_config_falls_back_to_300(
-        self, isolated_config: Path, monkeypatch
-    ):
+    def test_watch_corrupt_config_falls_back_to_300(self, isolated_config: Path, monkeypatch):
         isolated_config.mkdir(parents=True, exist_ok=True)
         (isolated_config / "config.json").write_text(
             json.dumps({"auto_watch_cooldown": "not-a-number"}), encoding="utf-8"

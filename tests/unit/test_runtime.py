@@ -34,9 +34,7 @@ class TestRuntimeHelpers:
         monkeypatch.setattr(sys, "frozen", True, raising=False)
         assert is_frozen_binary() is True
 
-    def test_build_cli_command_under_python_interpreter(
-        self, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_build_cli_command_under_python_interpreter(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.delattr(sys, "frozen", raising=False)
         monkeypatch.setattr(sys, "executable", "/usr/bin/python3")
 
@@ -83,9 +81,7 @@ class TestRuntimeHelpers:
         assert fake_out.reconfigured == [("utf-8", "replace")]
         assert fake_err.reconfigured == [("utf-8", "replace")]
 
-    def test_ensure_utf8_console_noop_on_utf8_or_stringio(
-        self, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_ensure_utf8_console_noop_on_utf8_or_stringio(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(sys, "stdout", io.StringIO())
         monkeypatch.setattr(sys, "stderr", io.StringIO())
         ensure_utf8_console()  # Must not raise
@@ -94,9 +90,7 @@ class TestRuntimeHelpers:
 class TestFrozenBinaryIntegration:
     """Ensure TerminalSpawner and SchedulerHelper omit `-m smartbackup` when frozen."""
 
-    def test_terminal_spawner_frozen_windows_omits_dash_m(
-        self, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_terminal_spawner_frozen_windows_omits_dash_m(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr(sys, "frozen", True, raising=False)
         monkeypatch.setattr(sys, "executable", r"C:\Apps\smartbackup.exe")
         spawner = TerminalSpawner()
@@ -104,7 +98,9 @@ class TestFrozenBinaryIntegration:
         with (
             patch("platform.system", return_value="Windows"),
             patch.object(spawner, "is_headless", return_value=False),
-            patch("shutil.which", side_effect=lambda x: r"C:\Windows\wt.exe" if "wt" in x else None),
+            patch(
+                "shutil.which", side_effect=lambda x: r"C:\Windows\wt.exe" if "wt" in x else None
+            ),
             patch("subprocess.Popen") as mock_popen,
         ):
             assert spawner.spawn_prompt(Path("E:/")) is True

@@ -66,9 +66,7 @@ class TestEngineValidationFailure:
         assert result.errors == 1
         assert result.copied_files == 0
 
-    def test_missing_target_is_not_recreated_by_logging(
-        self, source_dir: Path, tmp_path: Path
-    ):
+    def test_missing_target_is_not_recreated_by_logging(self, source_dir: Path, tmp_path: Path):
         target = tmp_path / "missing-target"
         result = _engine(source_dir, target, log_to_file=True).run_backup()
 

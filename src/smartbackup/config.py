@@ -125,7 +125,9 @@ class BackupConfig:
     excluded_extensions: set[str] = field(default_factory=lambda: EXCLUDED_EXTENSIONS.copy())
     max_workers: int = 4
     use_hash_verification: bool = False  # Enable SHA-256 hashing for change detection
-    hash_all_files: bool = False  # Hash all files regardless of size (requires use_hash_verification)
+    hash_all_files: bool = (
+        False  # Hash all files regardless of size (requires use_hash_verification)
+    )
     max_file_size_for_hash: int = 50 * 1024 * 1024  # 50MB - only hash files up to this size
     log_to_file: bool = True
     verbose: bool = True
@@ -195,9 +197,7 @@ class ConfigManager:
         backup_path = self.config_dir / f"{self.config_file.name}.corrupt.{timestamp}"
         counter = 1
         while backup_path.exists():
-            backup_path = (
-                self.config_dir / f"{self.config_file.name}.corrupt.{timestamp}.{counter}"
-            )
+            backup_path = self.config_dir / f"{self.config_file.name}.corrupt.{timestamp}.{counter}"
             counter += 1
 
         try:

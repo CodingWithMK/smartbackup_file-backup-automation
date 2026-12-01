@@ -97,9 +97,7 @@ class BackupLogger:
         """
         with self.lock:
             target_console = (
-                self._progress_bar.console
-                if self._progress_bar is not None
-                else self.console
+                self._progress_bar.console if self._progress_bar is not None else self.console
             )
             target_console.print(message)
 

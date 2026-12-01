@@ -87,8 +87,7 @@ class BackupCompressor:
 
             archive_size = output_path.stat().st_size
             self.logger.success(
-                f"Archive created: {output_path.name} "
-                f"({archive_size / (1024 * 1024):.2f} MB)"
+                f"Archive created: {output_path.name} ({archive_size / (1024 * 1024):.2f} MB)"
             )
             return output_path
 

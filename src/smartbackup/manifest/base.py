@@ -469,9 +469,7 @@ class ManifestManager(ABC):
                 # Unchanged
                 result.unchanged_files.append(file_info)
 
-        scoped_set: Optional[set[str]] = (
-            set(scoped_folders) if scoped_folders is not None else None
-        )
+        scoped_set: Optional[set[str]] = set(scoped_folders) if scoped_folders is not None else None
 
         # Find deleted files (in manifest but not in source)
         for relative_path in manifest.entries:
@@ -570,9 +568,7 @@ class ManifestManager(ABC):
                 elif verify_hashes and entry.file_hash:
                     actual_hash = self._hash_file(file_path)
                     if actual_hash is None:
-                        errors.append(
-                            f"Error hashing {entry.relative_path}: unable to read file"
-                        )
+                        errors.append(f"Error hashing {entry.relative_path}: unable to read file")
                     elif actual_hash != entry.file_hash:
                         errors.append(
                             f"Hash mismatch: {entry.relative_path} "

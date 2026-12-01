@@ -52,7 +52,9 @@ class TerminalSpawner:
             True if terminal was spawned successfully, False otherwise.
         """
         if self.is_headless():
-            logger.info(f"Headless environment detected; skipping GUI terminal spawn for {target_path}")
+            logger.info(
+                f"Headless environment detected; skipping GUI terminal spawn for {target_path}"
+            )
             return False
 
         system = platform.system()
@@ -90,9 +92,7 @@ class TerminalSpawner:
         # 2. Fallback to cmd.exe
         cmd_path = shutil.which("cmd.exe") or "cmd.exe"
         try:
-            full_cmd = (
-                f'start "{title}" "{exe}"{extra_str} --target "{target_str}" --prompt'
-            )
+            full_cmd = f'start "{title}" "{exe}"{extra_str} --target "{target_str}" --prompt'
             subprocess.Popen(f"{cmd_path} /c {full_cmd}", shell=True)
             return True
         except Exception as e:
@@ -122,7 +122,7 @@ class TerminalSpawner:
         extra_str = f" {' '.join(extra_args)}" if extra_args else ""
         shell_cmd = f'{exe}{extra_str} --target "{target_str}" --prompt'
         # Escape quotes for AppleScript
-        escaped_shell_cmd = shell_cmd.replace('\\', '\\\\').replace('"', '\\"')
+        escaped_shell_cmd = shell_cmd.replace("\\", "\\\\").replace('"', '\\"')
 
         preferred = self.config_manager.get_preferred_terminal()
 
@@ -157,7 +157,9 @@ class TerminalSpawner:
             res = subprocess.run(osa_cmd, capture_output=True, text=True, timeout=5)
             if res.returncode == 0:
                 return True
-            logger.warning(f"osascript returned code {res.returncode}: {res.stderr}. Trying open fallback.")
+            logger.warning(
+                f"osascript returned code {res.returncode}: {res.stderr}. Trying open fallback."
+            )
         except Exception as e:
             logger.warning(f"osascript execution failed: {e}. Trying open fallback.")
 
@@ -186,15 +188,17 @@ class TerminalSpawner:
         if preferred:
             emulators_to_try.append(preferred)
 
-        emulators_to_try.extend([
-            "x-terminal-emulator",
-            "gnome-terminal",
-            "kitty",
-            "alacritty",
-            "konsole",
-            "xfce4-terminal",
-            "xterm",
-        ])
+        emulators_to_try.extend(
+            [
+                "x-terminal-emulator",
+                "gnome-terminal",
+                "kitty",
+                "alacritty",
+                "konsole",
+                "xfce4-terminal",
+                "xterm",
+            ]
+        )
 
         for emulator in emulators_to_try:
             emu_path = shutil.which(emulator)

@@ -120,8 +120,7 @@ class SqliteManifestManager(ManifestManager):
             )
 
             file_rows = cursor.execute(
-                "SELECT relative_path, file_hash, size, mtime, permissions, backed_up_at "
-                "FROM files"
+                "SELECT relative_path, file_hash, size, mtime, permissions, backed_up_at FROM files"
             ).fetchall()
             for rel_path, file_hash, size, mtime, permissions, backed_up_at in file_rows:
                 manifest.entries[rel_path] = ManifestEntry(

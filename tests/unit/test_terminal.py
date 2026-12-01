@@ -89,9 +89,7 @@ class TestTerminalSpawner:
             patch(
                 "shutil.which",
                 side_effect=lambda x: (
-                    "powershell.exe"
-                    if "powershell" in x
-                    else ("cmd.exe" if "cmd" in x else None)
+                    "powershell.exe" if "powershell" in x else ("cmd.exe" if "cmd" in x else None)
                 ),
             ),
             patch("subprocess.Popen", side_effect=_mock_popen) as mock_popen,

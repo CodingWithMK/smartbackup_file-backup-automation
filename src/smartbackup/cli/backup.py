@@ -508,9 +508,7 @@ def backup_cmd(
 
         selector = cli_pkg.FolderSelector(
             source_path=resolved_source,
-            exclusion_filter=ExclusionFilter(
-                merged_exclusions, EXCLUDED_EXTENSIONS, logger=logger
-            ),
+            exclusion_filter=ExclusionFilter(merged_exclusions, EXCLUDED_EXTENSIONS, logger=logger),
             console=console,
             previously_backed_up=previously_backed_up,
         )

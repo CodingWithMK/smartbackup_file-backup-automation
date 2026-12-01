@@ -177,9 +177,7 @@ def daemon_clear_state_cmd() -> None:
 
 @app.command("schedule", help="Show instructions to schedule periodic backups")
 def schedule_cmd(
-    hours: int = typer.Option(
-        24, "--hours", "-H", min=1, help="Backup interval in hours"
-    ),
+    hours: int = typer.Option(24, "--hours", "-H", min=1, help="Backup interval in hours"),
 ) -> None:
     """Display OS-specific instructions for scheduling periodic backups."""
     SchedulerHelper.setup_scheduled_backup(interval_hours=hours)

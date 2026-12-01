@@ -128,9 +128,7 @@ class TestPathResolverPlatformMethods:
             patch("platform.system", return_value="Windows"),
             patch.dict("os.environ", {"SystemDrive": "C:"}),
             patch.object(Path, "home", return_value=Path("C:/Users/TestUser")),
-            patch.object(
-                ctypes, "windll", side_effect=Exception("Win32 unavailable"), create=True
-            ),
+            patch.object(ctypes, "windll", side_effect=Exception("Win32 unavailable"), create=True),
             patch.object(Path, "exists", autospec=True, side_effect=fake_exists),
             patch("shutil.disk_usage", return_value=(2000000000, 1000000000, 1000000000)),
         ):
