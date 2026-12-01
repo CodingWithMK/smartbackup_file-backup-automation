@@ -117,18 +117,25 @@ smartbackup_file-backup-automation/
 │   ├── install.sh                    # One-line macOS/Linux standalone installer
 │   └── install.ps1                   # One-line Windows PowerShell standalone installer
 ├── src/
-│   └── smartbackup/                  # Main package (src layout — 31 files, 7,227 lines)
+│   └── smartbackup/                  # Main package (src layout — 37 modules)
 │       ├── __init__.py               # Public API, re-exports (115 lines)
 │       ├── __main__.py               # `python -m smartbackup` (8 lines)
 │       ├── _version.py               # Single source of truth: __version__ = "0.9.0" (3 lines)
-│       ├── backup.py                 # SmartBackup orchestrator class (175 lines)
-│       ├── cli.py                    # Typer CLI & subcommands (1,301 lines)
-│       ├── config.py                 # BackupConfig dataclass, ConfigManager (264 lines)
-│       ├── handlers.py               # Fallback UI & OS desktop notifications (184 lines)
-│       ├── models.py                 # FileInfo, FileAction, BackupResult, SelectionMetadata (87 lines)
+│       ├── backup.py                 # SmartBackup orchestrator class (179 lines)
+│       ├── config.py                 # BackupConfig dataclass, ConfigManager (280+ lines)
+│       ├── handlers.py               # Fallback UI & OS desktop notifications (200 lines)
+│       ├── models.py                 # FileInfo, FileAction, BackupResult (monotonic duration), SelectionMetadata (102 lines)
+│       ├── cli/                      # Modular Typer CLI subpackage (7 files)
+│       │   ├── __init__.py           # Command registration & backward-compat re-exports (99 lines)
+│       │   ├── app.py                # Typer app/daemon_app/config_app, TTY check, main() (75 lines)
+│       │   ├── backup.py             # Default backup callback, --prompt, --select, manifest/drive inspection (583 lines)
+│       │   ├── restore.py            # `restore` subcommand & handler (165 lines)
+│       │   ├── compress.py           # `compress` subcommand & handler (122 lines)
+│       │   ├── daemon.py             # `watch`, `daemon`, `schedule` subcommands (186 lines)
+│       │   └── config.py             # `config` subcommand group (183 lines)
 │       ├── core/
 │       │   ├── __init__.py           # Core re-exports (19 lines)
-│       │   ├── engine.py             # BackupEngine, DryRunBackupEngine (689 lines)
+│       │   ├── engine.py             # BackupEngine (decomposed phase helpers), DryRunBackupEngine (784 lines)
 │       │   ├── scanner.py            # FileScanner (full + scoped), ExclusionFilter (232 lines)
 │       │   ├── detector.py           # ChangeDetector with scoped_folders immunity (106 lines)
 │       │   ├── compressor.py         # BackupCompressor (zip/tar.gz) (188 lines)
@@ -182,7 +189,7 @@ graph TB
     end
 
     subgraph "CLI & Interactive UI Layer"
-        B["cli.py<br/>(Typer: backup, restore, compress,<br/>watch, schedule, daemon, config)"] --> C["config.py<br/>(ConfigManager)"]
+        B["cli/<br/>(Typer subpackage: app, backup, restore,<br/>compress, daemon, config)"] --> C["config.py<br/>(ConfigManager)"]
         B --> D["backup.py<br/>(SmartBackup orchestration)"]
         B --> E["ui/logger.py<br/>(BackupLogger)"]
         B --> S["ui/selector.py<br/>(FolderSelector TUI)"]
@@ -265,8 +272,8 @@ core/engine.py       → config.py, core/scanner.py, core/detector.py, core/comp
                        manifest/base.py, manifest/factory.py, models.py, platform/devices.py, ui/logger.py
 backup.py            → _version.py, config.py, core/engine.py, handlers.py, models.py,
                        platform/devices.py, platform/identity.py, platform/resolver.py, platform/runtime.py, ui/logger.py
-cli.py               → _version.py, backup.py, config.py, core/compressor.py, core/restore.py, core/scanner.py,
-                       manifest/factory.py, models.py, platform/*, ui/logger.py, ui/selector.py
+cli/ (subpackage)    → _version.py, backup.py, config.py, core/compressor.py, core/restore.py, core/scanner.py,
+                       manifest/factory.py, models.py, platform/*, ui/colors.py, ui/logger.py, ui/selector.py
 ```
 
 ### 3.3 Class Hierarchy
@@ -438,7 +445,7 @@ def ensure_utf8_console() -> None:
                     pass
 ```
 
-**`cli.py:1279-1301`** — The `main()` function calls `ensure_utf8_console()` before invoking Typer with `standalone_mode=False`:
+**`cli/app.py:52-75`** — The `main()` function calls `ensure_utf8_console()` before invoking Typer with `standalone_mode=False`:
 ```python
 def main() -> int:
     ensure_utf8_console()
@@ -458,9 +465,9 @@ def main() -> int:
         return 1
 ```
 
-### 4.2 CLI Layer (`cli.py` — 1,301 lines)
+### 4.2 CLI Layer (`cli/` subpackage — 7 files)
 
-Uses **Typer** with two nested sub-apps (`daemon_app`, `config_app`) and 4 top-level subcommands (`restore`, `compress`, `watch`, `schedule`), alongside the default `@app.callback(invoke_without_command=True)` backup entry point:
+Uses **Typer** split cleanly across focused modules (`app.py`, `backup.py`, `restore.py`, `compress.py`, `daemon.py`, `config.py`, plus `__init__.py` for backward-compatible re-exports) with two nested sub-apps (`daemon_app`, `config_app`) and 4 top-level subcommands (`restore`, `compress`, `watch`, `schedule`), alongside the default `@app.callback(invoke_without_command=True)` backup entry point:
 
 - **`smartbackup [OPTIONS]`** (`backup_cmd`): handles `--list-drives`, `--list-devices`, `--show-manifest`, `--verify`, `--prompt` (auto-detected drive interactive confirmation), `--select` (TTY-guarded interactive folder picker), persisted + CLI `--exclude` merging, `--manifest-format` resolution (`CLI flag -> config.json -> "json"`), `--notify`, `--dry-run`, `--compress`, `--hash`/`--hash-all`.
 - **`smartbackup restore`**: full or pattern-filtered restore with `--conflict [skip|overwrite|newer|rename]`, `--list`, `--manifest-info`, `--dry-run`.
@@ -502,9 +509,9 @@ self.fallback.notify_completion(result, success, desktop=notify)
 return success
 ```
 
-### 4.4 The Backup Pipeline (`core/engine.py` — 689 lines)
+### 4.4 The Backup Pipeline (`core/engine.py` — 784 lines)
 
-`BackupEngine.run_backup()` executes a strictly ordered pipeline supporting both full and selective modes, JSON ↔ SQLite manifest migration, and zero-write dry-runs (`DryRunBackupEngine`):
+`BackupEngine.run_backup()` orchestrates a strictly ordered pipeline through 6 cohesive private phase helpers (`_prepare_backup_target`, `_initialize_manifest`, `_compute_changes`, `_execute_file_operations`, `_finalize_manifest`, `_maybe_compress`) supporting both full and selective modes, JSON ↔ SQLite manifest migration, monotonic `result.finish()` duration tracking, and zero-write dry-runs (`DryRunBackupEngine`):
 
 1. **Path validation (`_validate_paths`)**: verifies source exists, target exists, and delegates target writability to `DeviceDetector.validate_device()`. Validation failures increment `result.errors` so CLI exits `1`.
 2. **Legacy layout migration (`_migrate_legacy_layout`)**: skipped during dry-run; atomically moves legacy flat `Documents-Backup/` files into `Documents-Backup/<device>/`.
@@ -972,11 +979,11 @@ flowchart LR
 | `_version.py` | 3 | `__version__` (`"0.9.0"`) | Single source of truth for version |
 | `__init__.py` | 115 | `__all__` (40+ symbols) | Public package API & re-exports |
 | `__main__.py` | 8 | `main()` | `python -m smartbackup` entry point |
-| `models.py` | 87 | `FileAction`, `FileInfo`, `SelectionMetadata`, `BackupResult` | Pure dataclasses & enums |
-| `config.py` | 264 | `DEFAULT_EXCLUSIONS`, `EXCLUDED_EXTENSIONS`, `BackupConfig`, `ConfigManager` | Runtime config & persistent `config.json` |
-| `handlers.py` | 184 | `FallbackHandler` (`handle_no_device`, `notify_completion`) | No-drive fallback UI & OS desktop notifications |
-| `backup.py` | 175 | `SmartBackup` (`run`, `_print_banner`) | High-level backup orchestrator |
-| `cli.py` | 1,301 | `app`, `daemon_app`, `config_app`, `backup_cmd`, `restore_cmd`, `compress_cmd`, `watch_cmd`, `schedule_cmd`, `main` | Full Typer CLI surface |
+| `models.py` | 102 | `FileAction`, `FileInfo`, `SelectionMetadata`, `BackupResult` (monotonic `duration_seconds`) | Pure dataclasses & enums |
+| `config.py` | 280+ | `DEFAULT_EXCLUSIONS`, `EXCLUDED_EXTENSIONS`, `BackupConfig`, `ConfigManager` | Runtime config & atomic persistent `config.json` |
+| `handlers.py` | 200 | `FallbackHandler` (`handle_no_device`, `notify_completion`) | No-drive fallback UI & OS desktop notifications |
+| `backup.py` | 179 | `SmartBackup` (`run`, `_print_banner`), `DEFAULT_MAX_RETRIES` | High-level backup orchestrator |
+| `cli/` (7 files) | 1,413 | `app`, `daemon_app`, `config_app`, `backup_cmd`, `restore_cmd`, `compress_cmd`, `watch_cmd`, `schedule_cmd`, `main` | Modular Typer CLI subpackage with full re-exports |
 
 ### 7.2 Core Engine Package (`core/`)
 
@@ -1279,20 +1286,11 @@ gantt
 | Backup profiles | Low | Planned | `ConfigManager` supports global keys; named profiles not yet modeled |
 | Resume interrupted backups | Low | Planned | No mid-run checkpoint/resume yet |
 | Cloud / remote targets (S3, SFTP) | Low | Planned | External/local media only today |
-| Static type checking in CI (`mypy`) | Medium | Planned | Not yet added to `ci.yml` |
+| Static type checking in CI (`mypy`) | Medium | ✅ Done | Enforced via `mypy src/smartbackup/` in `ci.yml` & `release.yml` (`Q12e`) |
 
 ### 10.3 Remaining Known Issues (Synced with `codebase-analysis.md`)
 
-| Issue | Severity | Location |
-|---|---|---|
-| Glob-to-regex unescaped metacharacters (`+`, `(`, `[`) | Critical | `core/scanner.py:33` |
-| Silent hash failure (`""`) on unreadable files | Critical | `core/scanner.py:223-232`, `manifest/base.py:84-97` |
-| Large orchestrator methods (`run_backup()` ~264 lines, `cli.py` 1,301 lines) | High | `core/engine.py:61-325`, `cli.py` |
-| Multi-console fragmentation (8 separate `Console()` instances) | High | `colors.py`, `logger.py`, `selector.py`, `cli.py`, `handlers.py`, `backup.py`, `restore.py`, `scheduler.py` |
-| Orphaned temp dir on failed legacy migration rename | High | `core/engine.py:356-407` |
-| `ConfigManager.load()` silently returns `{}` on corrupt JSON | Medium | `config.py:166-174` |
-| Logger bypass (`print(..., file=sys.stderr)`) in manifest managers | Medium | `json_manifest.py:50,88`, `sqlite_manifest.py:176,290` |
-| Duplicated device-target resolution between CLI and restore | Medium | `cli.py`, `core/restore.py` |
+*All v0.9.0 baseline quality, integrity, maintainability, and polish issues (`Q1`–`Q12`) have been resolved — see [`PLAN_QUALITY_FIXES.md`](PLAN_QUALITY_FIXES.md) and [`codebase-analysis.md`](codebase-analysis.md) §5.0.*
 
 ---
 

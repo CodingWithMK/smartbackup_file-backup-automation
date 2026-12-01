@@ -1,10 +1,10 @@
 # SmartBackup — Plan for Fixing Quality, Integrity & Maintainability Issues
 
-**Status:** in progress (Phases 0–2 complete · Phases 3–4 open) · **Target:** v0.9.0 hardening / pre-1.0.0 · **Scope:** verified
+**Status:** complete (Phases 0–4 complete) · **Target:** v0.9.0 hardening / pre-1.0.0 · **Scope:** verified
 critical bugs, operational safety gaps, logging/duplication issues, and structural debt
 identified in [`codebase-analysis.md`](codebase-analysis.md)
 
-Every item below was verified against the source as of v0.9.0 (Phases 0–2 landed on `feat/selective-folder-backup` at `62da911`; 541 passing tests across 3-OS CI run `#46081876348`).
+Every item below was verified against the source as of v0.9.0 (Phases 0–2 landed on `feat/selective-folder-backup` at `62da911`; Phases 3–4 landed on `fix/quality-maintainability-hardening`).
 Original locations reflect `file:line` at v0.9.0 baseline. Companion documents:
 [`codebase-analysis.md`](codebase-analysis.md) §5 (findings & severity matrix) and
 [`ARCHITECTURE.md`](ARCHITECTURE.md) §10.3.
@@ -23,10 +23,10 @@ Original locations reflect `file:line` at v0.9.0 baseline. Companion documents:
 | Q6 | `JsonManifestManager` and `SqliteManifestManager` print warnings directly to `sys.stderr`, bypassing `BackupLogger` and `--quiet` | 🟠 Medium | Observability | 2 | ✅ fixed (`5bc1a14`) |
 | Q7 | Device-target resolution (`Documents-Backup/<device>` vs legacy root) duplicated between `cli.py` and `core/restore.py` | 🟠 Medium | Duplication | 2 | ✅ fixed (`5bc1a14`) |
 | Q8 | `ExclusionFilter` lowercases path names unconditionally, diverging from case-sensitive Linux semantics | 🟡 Low-Med | Cross-platform | 2 | ✅ fixed (`3c1d6a5`) |
-| Q9 | `BackupEngine.run_backup()` is ~264 lines orchestrating 10+ responsibilities in one method | 🟠 High debt | Maintainability | 3 | ⏳ open |
-| Q10 | Monolithic `cli.py` (1,301 lines) combines all 7 command groups, manifest display, and interactive handlers | 🟠 High debt | Maintainability | 3 | ⏳ open |
-| Q11 | 8 separate `Console()` instances across modules; only `ui/colors.py` uses `_smartbackup_theme` | 🟡 Medium debt | Consistency | 3 | ⏳ open |
-| Q12 | Minor polish & CI gates (`max_retries` constant, redundant `venv_indicators[:6]` slice, monotonic durations, `test_devices.py`, `mypy`) | ⚪ Low / Polish | Housekeeping | 4 | 🟡 partial (`Q12a`, `Q12b` done) |
+| Q9 | `BackupEngine.run_backup()` is ~264 lines orchestrating 10+ responsibilities in one method | 🟠 High debt | Maintainability | 3 | ✅ fixed (`f861db8`) |
+| Q10 | Monolithic `cli.py` (1,301 lines) combines all 7 command groups, manifest display, and interactive handlers | 🟠 High debt | Maintainability | 3 | ✅ fixed (`35cbd9f`) |
+| Q11 | 8 separate `Console()` instances across modules; only `ui/colors.py` uses `_smartbackup_theme` | 🟡 Medium debt | Consistency | 3 | ✅ fixed (`a7e8377`, `6463b7c`, `f8efed0`) |
+| Q12 | Minor polish & CI gates (`max_retries` constant, redundant `venv_indicators[:6]` slice, monotonic durations, `test_devices.py`, `mypy`) | ⚪ Low / Polish | Housekeeping | 4 | ✅ fixed (`Q12a`–`Q12e`) |
 
 ---
 
@@ -241,11 +241,11 @@ def load(self) -> dict:
 
 ---
 
-## 5. Phase 3 — Maintainability & Architectural Decomposition (Pre-v1.0 Readiness)
+## 5. Phase 3 — Maintainability & Architectural Decomposition (✅ Complete)
 
-> These items do not fix active bugs; execute them on dedicated refactor branches with zero behavior changes verified by the full 456-test suite.
+> These items do not fix active bugs; executed on `fix/quality-maintainability-hardening` with zero behavior changes verified across the full test suite.
 
-### Q9 — Decompose `BackupEngine.run_backup()` 🟠
+### Q9 — Decompose `BackupEngine.run_backup()` ✅ Fixed (`f861db8`)
 
 **Where:** `src/smartbackup/core/engine.py:61-325` (~264 lines)
 
@@ -262,7 +262,7 @@ def load(self) -> dict:
 
 ---
 
-### Q10 — Split monolithic `cli.py` into a `cli/` subpackage 🟠
+### Q10 — Split monolithic `cli.py` into a `cli/` subpackage ✅ Fixed (`35cbd9f`)
 
 **Where:** `src/smartbackup/cli.py` (1,301 lines)
 
@@ -284,7 +284,7 @@ src/smartbackup/cli/
 
 ---
 
-### Q11 — Consolidate fragmented `Console()` instances 🟡
+### Q11 — Consolidate fragmented `Console()` instances ✅ Fixed (`a7e8377`, `6463b7c`, `f8efed0`)
 
 **Where:** `ui/colors.py:25`, `ui/logger.py:48`, `ui/selector.py:211`, `cli.py:39`, `handlers.py:18`, `backup.py:166`, `core/restore.py:349`, `platform/scheduler.py:42,77,117`
 
@@ -296,9 +296,9 @@ src/smartbackup/cli/
 
 ---
 
-## 6. Phase 4 — Minor Polish, Test Coverage & CI Type-Checking
+## 6. Phase 4 — Minor Polish, Test Coverage & CI Type-Checking (✅ Complete)
 
-### Q12 — Pre-1.0 Polish & Quality Gates ⚪
+### Q12 — Pre-1.0 Polish & Quality Gates ✅ Fixed
 
 Small, independent improvements that can be batched or landed opportunistically:
 
@@ -306,9 +306,9 @@ Small, independent improvements that can be batched or landed opportunistically:
 |---|---|---|---|
 | **Q12a** | `src/smartbackup/backup.py:25` | Extract `DEFAULT_MAX_RETRIES = 3` module constant | ✅ fixed (`50d0b65`) |
 | **Q12b** | `src/smartbackup/core/scanner.py:124` | Remove redundant `[:6]` slice (`any(ind.exists() for ind in venv_indicators)`) | ✅ fixed (`3c1d6a5`) |
-| **Q12c** | `src/smartbackup/models.py` | Track `duration_seconds` via `time.monotonic()` (immune to DST / clock jumps) while keeping `start_time`/`end_time` datetimes for display | ⏳ open |
-| **Q12d** | `tests/unit/test_devices.py` | Expand coverage (currently 33 lines) to test `find_backup_device()` space filtering, preferred label matching, multi-drive prompting, and `validate_device()` write failures | ⏳ open |
-| **Q12e** | `pyproject.toml`, `.github/workflows/ci.yml` | Add `mypy` to `[project.optional-dependencies].dev` and add a non-strict-then-strict `mypy src/smartbackup/` check to `ci.yml` | ⏳ open |
+| **Q12c** | `src/smartbackup/models.py`, `src/smartbackup/core/restore.py` | Track `duration_seconds` via `time.monotonic()` (immune to DST / clock jumps) while keeping `start_time`/`end_time` datetimes for display | ✅ fixed (`6463b7c`) |
+| **Q12d** | `tests/unit/test_devices.py` | Expand coverage (201 lines / 12 tests) for `find_backup_device()` space filtering, preferred label matching, multi-drive auto-selection, and `validate_device()` write/unlink failures | ✅ fixed (`e9ff1b3`) |
+| **Q12e** | `pyproject.toml`, `.github/workflows/ci.yml`, `.github/workflows/release.yml` | Add `mypy>=1.8.0` to `[project.optional-dependencies].dev`, `[tool.mypy]` config, fix all baseline type errors, and enforce `mypy src/smartbackup/` in CI and Release verify jobs | ✅ fixed (`f8efed0`) |
 
 **Effort:** S–M · **Risk:** low.
 

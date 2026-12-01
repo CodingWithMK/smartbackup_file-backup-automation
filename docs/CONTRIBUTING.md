@@ -16,8 +16,9 @@ Thanks for your interest in contributing! 🎉
 2. Make your changes
 3. Run tests: `pytest`
 4. Run linter: `ruff check .`
-5. Commit with a clear message
-6. Push and create a Pull Request
+5. Run type checker: `mypy src/smartbackup/`
+6. Commit with a clear message
+7. Push and create a Pull Request
 
 ## Code Style
 

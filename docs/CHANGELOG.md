@@ -43,6 +43,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Optional case-sensitive `ExclusionFilter` mode (`Q8`)**:
   - Added opt-in `case_sensitive: bool = False` parameter to `ExclusionFilter` while
     preserving the cross-platform case-insensitive default across Windows, macOS, and Linux.
+- **Architectural decomposition & UI consistency (`Q9`, `Q10`, `Q11`)**:
+  - Decomposed `BackupEngine.run_backup()` into 6 cohesive private phase helpers
+    (`_prepare_backup_target`, `_initialize_manifest`, `_compute_changes`,
+    `_execute_file_operations`, `_finalize_manifest`, `_maybe_compress`) with zero
+    behavioral or `DryRunBackupEngine` override changes (`Q9`).
+  - Split monolithic `src/smartbackup/cli.py` into a modular `src/smartbackup/cli/`
+    subpackage (`app.py`, `backup.py`, `restore.py`, `compress.py`, `daemon.py`, `config.py`,
+    `__init__.py`) preserving 100% backward-compatible imports and test-patching surface (`Q10`).
+  - Consolidated all 8 separate `Console()` instantiations across `ui/`, `cli/`, `handlers.py`,
+    `backup.py`, `core/restore.py`, and `platform/scheduler.py` onto the themed singleton
+    `smartbackup.ui.colors.console`, retaining constructor DI on `BackupLogger` and
+    `FolderSelector` (`Q11`).
+- **Monotonic duration tracking, `DeviceDetector` coverage & `mypy` CI gate (`Q12c`–`Q12e`)**:
+  - Added monotonic `duration_seconds` tracking (`time.monotonic()`) and `.finish()` to
+    `BackupResult` and `RestoreResult` so durations remain immune to DST/NTP clock jumps
+    while keeping `start_time`/`end_time` datetimes and explicit-timestamp compatibility (`Q12c`).
+  - Expanded `tests/unit/test_devices.py` to 12 tests covering `find_backup_device()` space
+    filtering, case-insensitive preferred label matching, multi-drive selection, and
+    `validate_device()` write/unlink failures (`Q12d`).
+  - Fixed all baseline `mypy` type issues across `resolver.py`, `logger.py`, `compressor.py`,
+    `selector.py`, and `watcher.py`; added `mypy>=1.8.0` to `[project.optional-dependencies].dev`,
+    configured `[tool.mypy]` in `pyproject.toml`, and added `mypy src/smartbackup/` to both
+    `.github/workflows/ci.yml` and `.github/workflows/release.yml` (`Q12e`).
 
 ### Fixed
 - **Eliminated silent hash failures during `--verify` and `--hash` (`Q1`)**:

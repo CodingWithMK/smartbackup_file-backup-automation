@@ -21,9 +21,9 @@
 
 ## 1. Executive Summary
 
-SmartBackup is a cross-platform incremental backup tool for developers that automatically filters out build artifacts (`node_modules`, `venv`, `__pycache__`, `.git`, etc.). It is written in Python 3.9+ with a modular src-layout structure (**31 Python modules / 7,227 source lines**), **456 automated tests** across a 4-layer test suite (`unit`, `integration`, `e2e`, `smoke` — 34 files / 8,022 lines), cross-platform CI/CD (`ubuntu-latest`, `macos-latest`, `windows-latest`) with PyInstaller standalone releases, and depends only on `rich` and `typer` at runtime.
+SmartBackup is a cross-platform incremental backup tool for developers that automatically filters out build artifacts (`node_modules`, `venv`, `__pycache__`, `.git`, etc.). It is written in Python 3.9+ with a modular src-layout structure (**37 Python modules**), **564 automated tests** across a 4-layer test suite (`unit`, `integration`, `e2e`, `smoke`), cross-platform CI/CD (`ubuntu-latest`, `macos-latest`, `windows-latest`) running `ruff`, `mypy`, `pytest`, and PyInstaller standalone releases, and depends only on `rich` and `typer` at runtime.
 
-**Health Assessment (v0.9.0)**: The codebase has matured substantially since v0.5.1 — fixing the critical Windows drive-detection bitmask bug, eliminating dry-run state mutation, unifying target writability checks, completing all 4 restore conflict strategies, adding dual JSON/SQLite manifests, USB auto-detect daemons, interactive `--select` folder backups, and cross-platform CI. However, **2 critical bugs**, **7 major maintainability issues**, and **5 minor issues** remain open and should be resolved before a v1.0 release — most notably the unescaped glob-to-regex conversion in `ExclusionFilter`, silent empty-string hash failures on unreadable files, and growing complexity in `BackupEngine.run_backup()` (264 lines) and `cli.py` (1,301 lines).
+**Health Assessment (v0.9.0 — Quality Hardened)**: All 12 quality, integrity, maintainability, and polish items (`Q1`–`Q12`) tracked in [`PLAN_QUALITY_FIXES.md`](PLAN_QUALITY_FIXES.md) are now resolved — including crash-proof `fnmatch.translate()` exclusions, honest hash failure reporting, corrupt-config backups and atomic saves, legacy migration rollback, non-TTY `EOFError` safety, unified manifest logging, shared device-target resolution, decomposed `BackupEngine.run_backup()` phase helpers, modular `cli/` subpackage, consolidated themed `Console` singleton, monotonic duration tracking, expanded `DeviceDetector` unit tests, and a 3-OS `mypy` static type-checking gate in CI.
 
 ---
 
@@ -32,18 +32,25 @@ SmartBackup is a cross-platform incremental backup tool for developers that auto
 ### 2.1 High-Level Architecture
 
 ```
-src/smartbackup/                    # 31 files, 7,227 lines
+src/smartbackup/                    # 37 modules
 ├── __init__.py                     # Package exports & public API (115)
 ├── __main__.py                     # `python -m smartbackup` entry point (8)
 ├── _version.py                     # Single source of truth: __version__ = "0.9.0" (3)
-├── backup.py                       # SmartBackup orchestration class (175)
-├── cli.py                          # Typer CLI: backup, restore, compress, watch, schedule, daemon, config (1,301)
-├── config.py                       # BackupConfig dataclass, ConfigManager (264)
-├── handlers.py                     # Fallback UI & cross-platform desktop notifications (184)
-├── models.py                       # FileInfo, FileAction, BackupResult, SelectionMetadata (87)
+├── backup.py                       # SmartBackup orchestration class (179)
+├── config.py                       # BackupConfig dataclass, ConfigManager (280+)
+├── handlers.py                     # Fallback UI & cross-platform desktop notifications (200)
+├── models.py                       # FileInfo, FileAction, BackupResult (monotonic duration), SelectionMetadata (102)
+├── cli/                            # Modular Typer CLI subpackage (7 files)
+│   ├── __init__.py                 # Backward-compatible re-exports & command registration (99)
+│   ├── app.py                      # Typer app/daemon_app/config_app, TTY check, main() (75)
+│   ├── backup.py                   # Default backup callback, --prompt, --select, manifest/drive inspection (583)
+│   ├── restore.py                  # `restore` subcommand & handler (165)
+│   ├── compress.py                 # `compress` subcommand & handler (122)
+│   ├── daemon.py                   # `watch`, `daemon`, `schedule` subcommands (186)
+│   └── config.py                   # `config` subcommand group (183)
 ├── core/                           # Core backup & restore logic
 │   ├── __init__.py                 # Package exports (19)
-│   ├── engine.py                   # BackupEngine, DryRunBackupEngine (689)
+│   ├── engine.py                   # BackupEngine (decomposed phase helpers), DryRunBackupEngine (784)
 │   ├── scanner.py                  # FileScanner (full + include_folders), ExclusionFilter (232)
 │   ├── detector.py                 # ChangeDetector with scoped_folders immunity (106)
 │   ├── compressor.py               # BackupCompressor (zip/tar.gz) (188)
@@ -74,7 +81,7 @@ src/smartbackup/                    # 31 files, 7,227 lines
 
 ```mermaid
 graph TD
-    CLI["cli.py (Typer CLI)"] --> Backup["backup.py (SmartBackup)"]
+    CLI["cli/ (Typer CLI subpackage)"] --> Backup["backup.py (SmartBackup)"]
     CLI --> ConfigMgmt["config.py (ConfigManager)"]
     CLI --> Selector["ui/selector.py (FolderSelector)"]
     CLI --> Watcher["platform/watcher.py (DeviceWatcher)"]
@@ -143,14 +150,7 @@ graph TD
 
 ### 2.4 Architectural Weaknesses
 
-| Weakness | Severity | Location |
-|---|---|---|
-| **God method in `run_backup()`** — now ~264 lines handling validation, migration, format switching, scanning, diffing, copying, deleting, selective audit, compression, and logging | **High** | `core/engine.py:61-325` |
-| **Monolithic `cli.py`** — grew from 649 to 1,301 lines across 7 command groups/subcommands | **High** | `cli.py:1-1301` |
-| **Multi-console fragmentation** — 8 files instantiate separate `Console()` objects; only `ui/colors.py` uses `_smartbackup_theme` | **High** | `colors.py`, `logger.py`, `selector.py`, `cli.py`, `handlers.py`, `backup.py`, `restore.py`, `scheduler.py` |
-| **Duplicated device-target resolution logic** | **Medium** | `cli.py` and `core/restore.py` |
-| **Logger bypass in manifest layer** — both JSON and SQLite managers print warnings directly to `sys.stderr` | **Medium** | `json_manifest.py:50,88`, `sqlite_manifest.py:176,290` |
-| **Silent config load error swallowing** — `ConfigManager.load()` returns `{}` on all exceptions | **Medium** | `config.py:166-174` |
+*All architectural weaknesses identified at the v0.9.0 baseline (`Q3`–`Q11`: monolithic `cli.py`, 264-line `run_backup()`, multi-console fragmentation, duplicated device-target lookup, manifest stderr bypass, and silent config load errors) have been resolved — see §5.0.*
 
 ---
 
@@ -410,6 +410,12 @@ mindmap
 | **Q6 / MAJ-6** | Manifest managers bypassing `BackupLogger` via raw `sys.stderr` | ✅ Fixed (optional `logger` injected via factory/engines/CLI + hardened JSON/SQLite corrupt-load handling) |
 | **Q7 / MAJ-7a** | Duplicated device-target resolution (`cli.py` & `core/restore.py`) | ✅ Fixed (`manifest.factory.resolve_device_target()` with `candidate.is_dir()` guard) |
 | **Q8 / MAJ-7b** | Unconditional case-insensitive `ExclusionFilter` + redundant `venv_indicators[:6]` | ✅ Fixed (opt-in `case_sensitive: bool = False` documented & tested; redundant `[:6]` removed) |
+| **Q9 / MAJ-1** | 264-line `BackupEngine.run_backup()` god method | ✅ Fixed (decomposed into `_prepare_backup_target`, `_initialize_manifest`, `_compute_changes`, `_execute_file_operations`, `_finalize_manifest`, `_maybe_compress`) |
+| **Q10 / MAJ-2** | Monolithic 1,301-line `cli.py` | ✅ Fixed (split into `src/smartbackup/cli/` subpackage with 100% backward-compatible re-exports) |
+| **Q11 / MAJ-3** | Multi-console fragmentation (8 separate `Console()` instances) | ✅ Fixed (consolidated onto themed `smartbackup.ui.colors.console` singleton with constructor DI retained for tests) |
+| **Q12c / Minor** | Naive `datetime.now()` duration calculation skewed by DST/NTP | ✅ Fixed (monotonic `duration_seconds` + `.finish()` in `BackupResult` and `RestoreResult`) |
+| **Q12d / Minor** | Sparse `DeviceDetector` unit test coverage (`test_devices.py`) | ✅ Fixed (expanded to 12 tests covering discovery, space filtering, preferred label, multi-drive selection, and write/unlink errors) |
+| **Q12e / Polish** | No static type checking in dev deps or CI | ✅ Fixed (fixed all baseline `mypy` errors across 3 OS targets, added `mypy>=1.8.0` + `[tool.mypy]`, added `mypy src/smartbackup/` to `ci.yml` and `release.yml`) |
 
 ### 5.1 🔴 Open Critical Bugs
 
@@ -417,52 +423,18 @@ mindmap
 
 ### 5.2 🟠 Open Major Issues
 
-#### MAJ-1: `BackupEngine.run_backup()` Violates Single Responsibility Principle
-
-**Location**: `src/smartbackup/core/engine.py:61-325`
-
-Now **~264 lines** orchestrating validation, legacy migration, manifest detection and JSON ↔ SQLite format migration, full/scoped scanning, diffing, parallel copy/delete, selective history recording, compression, and log writing. Decompose into focused private helpers (`_initialize_manifest()`, `_compute_changes()`, `_finalize_manifest()`, `_maybe_compress()`).
-
-#### MAJ-2: Monolithic `cli.py`
-
-**Location**: `src/smartbackup/cli.py:1-1301`
-
-At **1,301 lines**, `cli.py` combines the default backup callback, restore/compress/watch/schedule commands, `daemon` and `config` sub-apps, manifest rendering tables, and interactive `--prompt` / `--select` orchestration. Splitting into a `cli/` subpackage (`cli/app.py`, `cli/backup.py`, `cli/restore.py`, `cli/daemon.py`, `cli/config.py`) will significantly improve readability and maintainability.
-
-#### MAJ-3: Multi-Console Fragmentation
-
-Eight files construct separate `Console()` instances, while only `ui/colors.py` attaches `_smartbackup_theme`:
-
-| File | Line(s) | Uses Shared Theme? |
-|---|---|---|
-| `ui/colors.py` | 25 | **Yes** |
-| `ui/logger.py` | 48 | No |
-| `ui/selector.py` | 211 | No |
-| `cli.py` | 39 | No |
-| `handlers.py` | 18 | No |
-| `backup.py` | 166 | No |
-| `core/restore.py` | 349 | No |
-| `platform/scheduler.py` | 42, 77, 117 | No |
-
-**Fix**: Standardize on the shared `console` from `ui/colors.py` (with optional DI override for tests).
-
-*(Former `MAJ-4`, `MAJ-5`, `MAJ-6`, and `MAJ-7` are resolved — see §5.0.)*
+*None open — `MAJ-1` (`Q9`), `MAJ-2` (`Q10`), `MAJ-3` (`Q11`), `MAJ-4` (`Q4`), `MAJ-5` (`Q3`), `MAJ-6` (`Q6`), and `MAJ-7` (`Q7`/`Q8`) have all been resolved — see §5.0.*
 
 ### 5.3 🟡 Open Minor Issues
 
-| Issue | Location | Description |
-|---|---|---|
-| **Naive `datetime.now()` timestamps** | `models.py`, `manifest/base.py` | Naive local datetimes can skew durations across DST transitions |
-| **Sparse `DeviceDetector` unit tests** | `tests/unit/test_devices.py` | Only 33 lines; expand mock coverage for multi-drive selection and space filtering |
+*None open — monotonic duration tracking (`Q12c`), `DeviceDetector` unit tests (`Q12d`), and CI `mypy` enforcement (`Q12e`) have all been resolved — see §5.0.*
 
 ### 5.4 💡 Suggestions for Future
 
-1. **Static type checking in CI**: Add `mypy` or `pyright` to `[project.optional-dependencies].dev` and `.github/workflows/ci.yml`.
-2. **Modularize `cli.py` and `BackupEngine.run_backup()`**: Split before adding profiles/encryption so complexity stays bounded.
-3. **Property-based testing**: Add `hypothesis` fuzzing for `ExclusionFilter` patterns and `ManifestManager.diff(..., scoped_folders=...)` path edge cases.
-4. **Benchmarking**: Add a `pytest-benchmark` suite comparing JSON vs SQLite manifest performance at 10K–100K entries.
-5. **Pre-commit hooks**: Provide `.pre-commit-config.yaml` running `ruff check` and fast `pytest -m unit`.
-6. **Encryption & checkpoint resume**: Design an optional encrypted backend / `--resume` checkpoint for v1.0+.
+1. **Property-based testing**: Add `hypothesis` fuzzing for `ExclusionFilter` patterns and `ManifestManager.diff(..., scoped_folders=...)` path edge cases.
+2. **Benchmarking**: Add a `pytest-benchmark` suite comparing JSON vs SQLite manifest performance at 10K–100K entries.
+3. **Pre-commit hooks**: Provide `.pre-commit-config.yaml` running `ruff check`, `mypy src/smartbackup/`, and fast `pytest -m unit`.
+4. **Encryption & checkpoint resume**: Design an optional encrypted backend / `--resume` checkpoint for v1.0+.
 
 ---
 
@@ -790,41 +762,43 @@ erDiagram
 | `src/smartbackup/_version.py` | 3 | Single-source package version (`0.9.0`) | ✅ |
 | `src/smartbackup/__init__.py` | 115 | Package exports & public API | ✅ |
 | `src/smartbackup/__main__.py` | 8 | `python -m smartbackup` entry | ✅ |
-| `src/smartbackup/backup.py` | 175 | SmartBackup orchestration class | ⚠️ Hardcoded `max_retries`, separate `Console` |
-| `src/smartbackup/cli.py` | 1,301 | Typer CLI & all 7 command groups | ⚠️ Monolithic file, duplicated target lookup |
-| `src/smartbackup/config.py` | 264 | `BackupConfig`, `ConfigManager` | ⚠️ Silent error swallowing in `load()` |
-| `src/smartbackup/handlers.py` | 184 | Fallback UI & OS desktop notifications | ⚠️ `input()` without `EOFError` guard |
-| `src/smartbackup/models.py` | 87 | `FileInfo`, `FileAction`, `BackupResult`, `SelectionMetadata` | ✅ (minor: naive datetimes) |
+| `src/smartbackup/backup.py` | 179 | SmartBackup orchestration class | ✅ `DEFAULT_MAX_RETRIES`, shared themed `console` |
+| `src/smartbackup/cli/` (7 files) | 1,413 | Modular Typer CLI subpackage (`app`, `backup`, `restore`, `compress`, `daemon`, `config`, `__init__`) | ✅ Decomposed with full backward-compat re-exports |
+| `src/smartbackup/config.py` | 280+ | `BackupConfig`, `ConfigManager` | ✅ Corrupt-config warning, `.corrupt.<ts>` backup, atomic writes |
+| `src/smartbackup/handlers.py` | 200 | Fallback UI & OS desktop notifications | ✅ `EOFError` guarded, shared themed `console` |
+| `src/smartbackup/models.py` | 102 | `FileInfo`, `FileAction`, `BackupResult`, `SelectionMetadata` | ✅ Monotonic `duration_seconds` + `hash_error` |
 | `src/smartbackup/core/__init__.py` | 19 | Core package exports | ✅ |
-| `src/smartbackup/core/engine.py` | 689 | Main backup pipeline & `DryRunBackupEngine` | 🟠 Large `run_backup()` (~264 lines), migration temp cleanup |
-| `src/smartbackup/core/scanner.py` | 232 | File scanning (`include_folders`), exclusions, hashing | 🔴 Glob-to-regex metachars, silent `""` hash failure |
+| `src/smartbackup/core/engine.py` | 784 | Main backup pipeline & `DryRunBackupEngine` | ✅ Decomposed phase helpers + migration rollback |
+| `src/smartbackup/core/scanner.py` | 240+ | File scanning (`include_folders`), exclusions, hashing | ✅ `fnmatch.translate()`, `Optional[str]` hashes, opt-in `case_sensitive` |
 | `src/smartbackup/core/detector.py` | 106 | No-manifest change detection with `scoped_folders` | ✅ |
-| `src/smartbackup/core/compressor.py` | 188 | Atomic ZIP / TAR.GZ compression | ✅ Well-structured |
-| `src/smartbackup/core/restore.py` | 411 | Restore engine (`SKIP`/`OVERWRITE`/`NEWER`/`RENAME`) | ✅ (minor: separate `Console`) |
+| `src/smartbackup/core/compressor.py` | 188 | Atomic ZIP / TAR.GZ compression | ✅ Well-structured & mypy-clean |
+| `src/smartbackup/core/restore.py` | 415 | Restore engine (`SKIP`/`OVERWRITE`/`NEWER`/`RENAME`) | ✅ Shared `console`, monotonic `duration_seconds`, shared `resolve_device_target` |
 | `src/smartbackup/manifest/__init__.py` | 39 | Manifest package exports | ✅ |
-| `src/smartbackup/manifest/base.py` | 562 | Manifest ABC, `SelectiveBackupRecord`, scoped `diff()` | ⚠️ Relies on truthy hash strings |
-| `src/smartbackup/manifest/factory.py` | 84 | Backend factory & auto-detection | ✅ Clean |
-| `src/smartbackup/manifest/json_manifest.py` | 89 | Atomic JSON manifest persistence | ⚠️ Logger bypass (`sys.stderr`) |
-| `src/smartbackup/manifest/sqlite_manifest.py` | 291 | Atomic SQLite manifest + `selective_backups` table | ⚠️ Logger bypass (`sys.stderr`) |
+| `src/smartbackup/manifest/base.py` | 570+ | Manifest ABC, `SelectiveBackupRecord`, scoped `diff()` | ✅ Honest hash failure reporting & unified logger routing |
+| `src/smartbackup/manifest/factory.py` | 105+ | Backend factory, auto-detection & `resolve_device_target()` | ✅ Clean |
+| `src/smartbackup/manifest/json_manifest.py` | 95+ | Atomic JSON manifest persistence | ✅ Routed via `BackupLogger` |
+| `src/smartbackup/manifest/sqlite_manifest.py` | 300+ | Atomic SQLite manifest + `selective_backups` table | ✅ Routed via `BackupLogger` |
 | `src/smartbackup/platform/__init__.py` | 19 | Platform package exports | ✅ |
-| `src/smartbackup/platform/resolver.py` | 210 | Cross-platform path & external drive resolution | ✅ Bitmask bug fixed & tested |
-| `src/smartbackup/platform/devices.py` | 96 | External media selection & unified writability check | ⚠️ Sparse unit test coverage |
+| `src/smartbackup/platform/resolver.py` | 210 | Cross-platform path & external drive resolution | ✅ Bitmask bug fixed, tested & mypy-clean |
+| `src/smartbackup/platform/devices.py` | 96 | External media selection & unified writability check | ✅ 12 unit tests covering all discovery/validation branches |
 | `src/smartbackup/platform/identity.py` | 40 | Hostname & device-name sanitization | ✅ |
 | `src/smartbackup/platform/runtime.py` | 43 | Frozen-binary helpers & UTF-8 console | ✅ Clean & tested |
-| `src/smartbackup/platform/scheduler.py` | 512 | OS schedule recipes & daemon lifecycle | ⚠️ Separate `Console` instances |
+| `src/smartbackup/platform/scheduler.py` | 509 | OS schedule recipes & daemon lifecycle | ✅ Shared themed `console` |
 | `src/smartbackup/platform/terminal.py` | 228 | Native interactive terminal spawner | ✅ Well-tested |
-| `src/smartbackup/platform/watcher.py` | 455 | `DriveMatcher`, `DebounceLock`, `DeviceWatcher` | ✅ Well-tested |
+| `src/smartbackup/platform/watcher.py` | 455 | `DriveMatcher`, `DebounceLock`, `DeviceWatcher` | ✅ Well-tested & mypy-clean |
 | `src/smartbackup/ui/__init__.py` | 7 | UI package exports | ✅ |
-| `src/smartbackup/ui/colors.py` | 49 | Rich theme & shared `Console` | ✅ |
-| `src/smartbackup/ui/logger.py` | 289 | Single-bar Rich progress, summary, log buffer | ⚠️ Separate `Console` ignores theme |
-| `src/smartbackup/ui/selector.py` | 432 | Zero-dependency interactive `--select` TUI | ✅ Well-tested across POSIX/Windows/cp1252 |
-| `.github/workflows/` (2 files) | 348 | 3-OS CI (`ci.yml`) & PyInstaller release (`release.yml`) | ✅ Verified green across all 3 OSes |
+| `src/smartbackup/ui/colors.py` | 49 | Rich theme & shared `Console` singleton | ✅ Single source of themed `Console` |
+| `src/smartbackup/ui/logger.py` | 296 | Single-bar Rich progress, summary, log buffer | ✅ Shared themed `console` with DI override |
+| `src/smartbackup/ui/selector.py` | 433 | Zero-dependency interactive `--select` TUI | ✅ Shared `console`, POSIX/Windows/cp1252 & mypy-clean |
+| `.github/workflows/` (2 files) | 354 | 3-OS CI (`ci.yml`: ruff + mypy + pytest) & PyInstaller release (`release.yml`) | ✅ Verified across all 3 OSes |
 | `scripts/` (2 files) | 305 | `install.sh` & `install.ps1` blank-machine installers | ✅ Contract & syntax tested |
-| `tests/` (34 files, 4 layers) | 8,022 | 456 passing tests (`unit`, `integration`, `e2e`, `smoke`) | ✅ Strong layered coverage |
+| `tests/` (34 files, 4 layers) | 8,600+ | 564 passing tests (`unit`, `integration`, `e2e`, `smoke`) | ✅ Strong layered coverage |
 
 ---
 
-## Appendix B: Issue Severity Matrix (Open v0.9.0 Issues)
+## Appendix B: Issue Severity Matrix (Historical v0.9.0 Baseline — All Resolved)
+
+All 12 baseline items (`Q1`–`Q12`) mapped below have been resolved as of v0.9.0 quality hardening (see §5.0 and [`PLAN_QUALITY_FIXES.md`](PLAN_QUALITY_FIXES.md)).
 
 ```mermaid
 quadrantChart
