@@ -110,8 +110,8 @@ class BackupCompressor:
                 elif file_path.is_dir():
                     # Preserve empty directories by adding a directory entry.
                     # ZipInfo trailing slash signals a directory to most tools.
-                    arcname = str(file_path.relative_to(source_dir)) + "/"
-                    zf.writestr(zipfile.ZipInfo(arcname), "")
+                    dir_arcname = str(file_path.relative_to(source_dir)) + "/"
+                    zf.writestr(zipfile.ZipInfo(dir_arcname), "")
 
         self.logger.info(f"Compressed {file_count} files into zip archive")
 

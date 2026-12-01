@@ -65,9 +65,9 @@ class PathResolver:
 
             # Fallbacks for different languages
             for name in ["Documents", "Dokumente", "documents"]:
-                path = Path.home() / name
-                if path.exists():
-                    return path
+                candidate = Path.home() / name
+                if candidate.exists():
+                    return candidate
 
             return Path.home() / "Documents"
 

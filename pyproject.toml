@@ -39,6 +39,7 @@ dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
     "ruff>=0.1.0",
+    "mypy>=1.8.0",
 ]
 
 [project.urls]
@@ -90,6 +91,12 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 # typer.Option(...) in parameter defaults is typer's documented idiom;
 # B008's "use a module-level singleton" advice does not apply to it.
-"src/smartbackup/cli.py" = ["B008"]
+"src/smartbackup/cli/*.py" = ["B008"]
 # The sys.path bootstrap must run before the package import.
 "main.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.9"
+check_untyped_defs = true
+warn_unused_configs = true
+warn_redundant_casts = true

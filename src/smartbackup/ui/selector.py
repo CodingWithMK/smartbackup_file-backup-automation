@@ -24,6 +24,7 @@ from rich.text import Text
 
 from smartbackup.core.scanner import ExclusionFilter
 from smartbackup.models import SelectionMetadata
+from smartbackup.ui.colors import console as shared_console
 
 
 class KeyAction(Enum):
@@ -42,7 +43,7 @@ def _read_key_windows() -> KeyAction:
     """Read a single keypress on Windows using msvcrt.getwch()."""
     import msvcrt
 
-    ch = msvcrt.getwch()
+    ch = msvcrt.getwch()  # type: ignore[attr-defined]
     if ch in ("\r", "\n"):
         return KeyAction.CONFIRM
     if ch == " ":
@@ -56,7 +57,7 @@ def _read_key_windows() -> KeyAction:
     if ch in ("j", "J"):
         return KeyAction.DOWN
     if ch in ("\x00", "\xe0"):
-        ext = msvcrt.getwch()
+        ext = msvcrt.getwch()  # type: ignore[attr-defined]
         if ext == "H":
             return KeyAction.UP
         if ext == "P":
@@ -78,9 +79,9 @@ def _read_key_posix() -> KeyAction:
     import tty
 
     fd = sys.stdin.fileno()
-    old_settings = termios.tcgetattr(fd)
+    old_settings = termios.tcgetattr(fd)  # type: ignore[attr-defined]
     try:
-        tty.setcbreak(fd)
+        tty.setcbreak(fd)  # type: ignore[attr-defined]
         raw = os.read(fd, 1)
         if not raw:
             return KeyAction.CANCEL
@@ -119,7 +120,7 @@ def _read_key_posix() -> KeyAction:
             return KeyAction.OTHER
         return KeyAction.OTHER
     finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)  # type: ignore[attr-defined]
 
 
 def read_key() -> KeyAction:
@@ -208,7 +209,7 @@ class FolderSelector:
     ) -> None:
         self.source_path = source_path
         self.exclusion_filter = exclusion_filter
-        self.console = console or Console(highlight=False)
+        self.console = console or shared_console
         self._key_reader: Callable[[], KeyAction] = key_reader or read_key
         self._previously_backed_up: set[str] = set(previously_backed_up or set())
         self._max_visible = max_visible

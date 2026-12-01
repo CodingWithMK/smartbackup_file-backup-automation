@@ -9,7 +9,7 @@ import platform
 import threading
 import time
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from smartbackup.config import ConfigManager
 from smartbackup.manifest.factory import has_manifest
@@ -298,7 +298,7 @@ class DeviceWatcher:
         self,
         interval: float = 2.5,
         cooldown: int = 300,
-        on_drive_detected: Optional[Callable[[Path], None]] = None,
+        on_drive_detected: Optional[Callable[[Path], Any]] = None,
         config_manager: Optional[ConfigManager] = None,
         state_file: Optional[Path] = None,
     ) -> None:
