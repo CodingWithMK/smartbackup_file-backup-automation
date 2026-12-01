@@ -313,3 +313,32 @@ class TestConflictStrategies:
         assert result.errors == 0
         assert result.overwritten_files == 1
         assert (target / "file1.txt").read_text() == "BACKUP CONTENT"
+        assert result.duration_seconds is not None
+        assert result.duration_seconds >= 0.0
+
+    def test_restore_result_monotonic_duration_immune_to_wall_clock_jump(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """RestoreResult.duration uses time.monotonic() even across backward clock jumps (Q12c)."""
+        from datetime import datetime
+
+        import smartbackup.core.restore as restore_mod
+        from smartbackup.core.restore import RestoreResult
+
+        ticks = iter([200.0, 204.5, 500.0])
+        monkeypatch.setattr(restore_mod.time, "monotonic", lambda: next(ticks))
+
+        wall_start = datetime(2026, 11, 1, 2, 0, 0)
+        wall_back = datetime(2026, 11, 1, 1, 0, 0)
+        result = RestoreResult(start_time=wall_start)
+
+        monkeypatch.setattr(
+            restore_mod,
+            "datetime",
+            type("FakeDateTime", (), {"now": staticmethod(lambda: wall_back)}),
+        )
+        result.finish()
+
+        assert result.end_time == wall_back
+        assert result.duration_seconds == 4.5
+        assert result.duration == 4.5

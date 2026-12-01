@@ -5,6 +5,7 @@ RestoreEngine - Core restore engine implementation.
 import fnmatch
 import shutil
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -12,11 +13,11 @@ from enum import Enum, auto
 from pathlib import Path
 from typing import Optional
 
-from rich.console import Console
 from rich.table import Table
 
 from smartbackup.manifest.factory import get_manifest_manager, resolve_device_target
 from smartbackup.models import FileAction
+from smartbackup.ui.colors import console
 from smartbackup.ui.logger import BackupLogger
 
 
@@ -42,14 +43,25 @@ class RestoreResult:
     restored_size: int = 0
     start_time: datetime = field(default_factory=datetime.now)
     end_time: Optional[datetime] = None
+    duration_seconds: Optional[float] = None
+    _start_monotonic: float = field(
+        default_factory=lambda: time.monotonic(), repr=False, compare=False
+    )
     file_actions: list[tuple[Path, FileAction, str]] = field(default_factory=list)
+
+    def finish(self) -> None:
+        """Record completion wall-clock timestamp and monotonic elapsed duration."""
+        self.end_time = datetime.now()
+        self.duration_seconds = max(0.0, time.monotonic() - self._start_monotonic)
 
     @property
     def duration(self) -> float:
-        """Duration of the restore in seconds."""
-        if self.end_time:
-            return (self.end_time - self.start_time).total_seconds()
-        return (datetime.now() - self.start_time).total_seconds()
+        """Duration of the restore in seconds (monotonic when tracked)."""
+        if self.duration_seconds is not None:
+            return max(0.0, self.duration_seconds)
+        if self.end_time is not None:
+            return max(0.0, (self.end_time - self.start_time).total_seconds())
+        return max(0.0, time.monotonic() - self._start_monotonic)
 
     @property
     def speed_mbps(self) -> float:
@@ -176,7 +188,7 @@ class RestoreEngine:
             self.result.errors += 1
 
         finally:
-            self.result.end_time = datetime.now()
+            self.result.finish()
             self._print_summary()
 
         return self.result
@@ -340,8 +352,6 @@ class RestoreEngine:
 
     def _print_summary(self) -> None:
         """Print restore summary using Rich table."""
-        _console = Console(highlight=False)
-
         table = Table(
             title="RESTORE SUMMARY",
             title_style="bold cyan",
@@ -362,9 +372,9 @@ class RestoreEngine:
         table.add_row("Duration", f"{self.result.duration:.1f} seconds")
         table.add_row("Speed", f"{self.result.speed_mbps:.2f} MB/s")
 
-        _console.print()
-        _console.print(table)
-        _console.print()
+        console.print()
+        console.print(table)
+        console.print()
 
         if self.result.errors == 0:
             self.logger.success("Restore completed successfully!")

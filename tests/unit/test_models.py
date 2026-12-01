@@ -235,3 +235,49 @@ class TestBackupResult:
         assert len(result.file_actions) == 2
         assert result.file_actions[0][1] == FileAction.COPIED
         assert result.file_actions[1][1] == FileAction.ERROR
+
+    def test_monotonic_duration_immune_to_wall_clock_jump(self, monkeypatch):
+        """Duration must use time.monotonic() and ignore backward DST/NTP wall-clock jumps (Q12c)."""
+        import smartbackup.models as models_mod
+
+        ticks = iter([100.0, 103.5, 110.0])
+        monkeypatch.setattr(models_mod.time, "monotonic", lambda: next(ticks))
+
+        wall_start = datetime(2026, 11, 1, 2, 0, 0)
+        wall_jumped_back = datetime(2026, 11, 1, 1, 0, 0)  # DST fallback (-1 hour)
+
+        result = BackupResult(start_time=wall_start)
+        assert result.duration == 3.5
+
+        # Calling finish() freezes duration_seconds via monotonic clock even if wall clock went backward
+        monkeypatch.setattr(
+            models_mod,
+            "datetime",
+            type("FakeDateTime", (), {"now": staticmethod(lambda: wall_jumped_back)}),
+        )
+        result.finish()
+
+        assert result.end_time == wall_jumped_back
+        assert result.duration_seconds == 10.0
+        assert result.duration == 10.0
+
+    def test_finish_freezes_duration_across_subsequent_ticks(self, monkeypatch):
+        """Once finish() is called, further monotonic ticks must not drift duration (Q12c)."""
+        import smartbackup.models as models_mod
+
+        ticks = iter([50.0, 52.25, 999.0])
+        monkeypatch.setattr(models_mod.time, "monotonic", lambda: next(ticks))
+
+        result = BackupResult()
+        result.finish()
+
+        assert result.duration_seconds == 2.25
+        assert result.duration == 2.25
+
+    def test_explicit_negative_wall_clock_clamped_to_zero(self):
+        """Explicit start_time > end_time without monotonic finish clamps to 0.0 (Q12c)."""
+        start = datetime(2026, 11, 1, 2, 0, 0)
+        end = start - timedelta(minutes=30)
+        result = BackupResult(start_time=start, end_time=end)
+        assert result.duration == 0.0
+        assert result.speed_mbps == 0.0
