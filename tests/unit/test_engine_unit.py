@@ -390,3 +390,127 @@ class TestLegacyMigrationRollback:
         monkeypatch.setattr(Path, "mkdir", fail_temp_mkdir)
         assert engine2._migrate_legacy_layout(backup_root2) is False
         assert (backup_root2 / "legacy.txt").read_text() == "data"
+
+
+class TestBackupEnginePhases:
+    """Direct unit tests for decomposed BackupEngine.run_backup() phase helpers (Q9)."""
+
+    def test_prepare_backup_target_creates_dir_and_respects_dry_run(self, tmp_path: Path) -> None:
+        source = tmp_path / "src"
+        source.mkdir()
+        drive = tmp_path / "drive"
+        drive.mkdir()
+
+        config = BackupConfig(
+            source_path=source,
+            backup_path=drive,
+            device_name="DevBox",
+            log_to_file=False,
+        )
+
+        dry_engine = DryRunBackupEngine(config, BackupLogger(verbose=False))
+        dry_target = dry_engine._prepare_backup_target()
+        assert dry_target == drive / "Documents-Backup" / "DevBox"
+        assert not dry_target.exists()
+
+        real_engine = BackupEngine(config, BackupLogger(verbose=False))
+        real_target = real_engine._prepare_backup_target()
+        assert real_target == drive / "Documents-Backup" / "DevBox"
+        assert real_target.is_dir()
+
+    def test_prepare_backup_target_increments_errors_on_missing_source(
+        self, tmp_path: Path
+    ) -> None:
+        drive = tmp_path / "drive"
+        drive.mkdir()
+        config = BackupConfig(
+            source_path=tmp_path / "missing_src",
+            backup_path=drive,
+            device_name="DevBox",
+            log_to_file=False,
+        )
+        engine = BackupEngine(config, BackupLogger(verbose=False))
+        assert engine._prepare_backup_target() is None
+        assert engine.result.errors == 1
+
+    def test_initialize_manifest_and_compute_changes_helpers(self, tmp_path: Path) -> None:
+        source = tmp_path / "src"
+        source.mkdir()
+        f = source / "hello.txt"
+        f.write_text("hello")
+        drive = tmp_path / "drive"
+        drive.mkdir()
+
+        config = BackupConfig(
+            source_path=source,
+            backup_path=drive,
+            device_name="DevBox",
+            use_manifest=True,
+            manifest_format="json",
+            log_to_file=False,
+        )
+        engine = BackupEngine(config, BackupLogger(verbose=False))
+        target = engine._prepare_backup_target()
+        assert target is not None
+
+        engine._initialize_manifest(target)
+        assert engine._manifest is not None
+        assert engine._manifest.hostname == "DevBox"
+
+        stat = f.stat()
+        source_files = {
+            Path("hello.txt"): FileInfo(
+                path=f, relative_path=Path("hello.txt"), size=stat.st_size, mtime=stat.st_mtime
+            )
+        }
+        new_files, modified_files, deleted_paths = engine._compute_changes(
+            source_files, target, scoped_folders=None
+        )
+        assert len(new_files) == 1
+        assert modified_files == []
+        assert deleted_paths == []
+
+    def test_finalize_manifest_and_maybe_compress_respect_dry_run(self, tmp_path: Path) -> None:
+        source = tmp_path / "src"
+        source.mkdir()
+        (source / "doc.txt").write_text("content")
+        drive = tmp_path / "drive"
+        drive.mkdir()
+
+        config = BackupConfig(
+            source_path=source,
+            backup_path=drive,
+            device_name="DevBox",
+            use_manifest=True,
+            compress_format="zip",
+            log_to_file=False,
+        )
+        dry_engine = DryRunBackupEngine(config, BackupLogger(verbose=False))
+        backup_root = drive / config.backup_folder_name
+        backup_target = backup_root / "DevBox"
+        dry_engine._initialize_manifest(backup_target)
+        dry_engine._finalize_manifest(deleted_paths=[], scoped_folders=None)
+        dry_engine._maybe_compress(backup_root, backup_target)
+
+        assert not backup_root.exists()
+
+    def test_run_backup_records_monotonic_duration_seconds(self, tmp_path: Path) -> None:
+        source = tmp_path / "src"
+        source.mkdir()
+        (source / "a.txt").write_text("hello")
+        drive = tmp_path / "drive"
+        drive.mkdir()
+
+        config = BackupConfig(
+            source_path=source,
+            backup_path=drive,
+            device_name="DevBox",
+            log_to_file=False,
+        )
+        result = BackupEngine(config, BackupLogger(verbose=False)).run_backup()
+
+        assert result.errors == 0
+        assert result.copied_files == 1
+        assert result.end_time is not None
+        assert result.duration_seconds is not None
+        assert result.duration_seconds >= 0.0

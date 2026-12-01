@@ -67,24 +67,26 @@ class BackupEngine:
             selection_metadata=self.config.selection_metadata,
         )
         self._backed_up_files = []
+        self._bytes_copied = 0
+        self._files_processed = 0
 
         try:
-            # 1. Validate paths
-            if not self._validate_paths():
-                # A failed validation is a real error. Without this, errors
-                # stays 0, SmartBackup.run() returns True, the CLI exits 0 and
-                # the completion handler reports success although nothing was
-                # copied (F11).
-                self.result.errors += 1
+            # 1. Validate paths, migrate legacy layout if needed, and prepare target dir
+            backup_target = self._prepare_backup_target()
+            if backup_target is None:
                 return self.result
 
-            # 2. Initialize components
+            backup_root = self.config.backup_path / self.config.backup_folder_name
+
+            # 2. Initialize manifest tracking (if enabled)
+            self._initialize_manifest(backup_target)
+
+            # 3. Scan source files
             exclusion_filter = ExclusionFilter(
                 self.config.exclusions,
                 self.config.excluded_extensions,
                 logger=self.logger,
             )
-
             scanner = FileScanner(
                 exclusion_filter,
                 self.logger,
@@ -92,60 +94,6 @@ class BackupEngine:
                 hash_all=self.config.hash_all_files,
                 max_size_for_hash=self.config.max_file_size_for_hash,
             )
-
-            # 3. Create backup directory (with per-device subfolder)
-            backup_root = self.config.backup_path / self.config.backup_folder_name
-            if self.config.device_name:
-                # Migrate legacy layout if needed. Never during dry-run: a
-                # simulation must not reorganize files on the backup medium.
-                if not self.is_dry_run:
-                    if not self._migrate_legacy_layout(backup_root):
-                        self.result.errors += 1
-                        return self.result
-                backup_target = backup_root / self.config.device_name
-            else:
-                backup_target = backup_root
-            if not self.is_dry_run:
-                backup_target.mkdir(parents=True, exist_ok=True)
-            self._backup_target = backup_target
-
-            # 4. Initialize manifest if enabled
-            self._migrated_from_manifest_path = None
-            if self.config.use_manifest:
-                self._manifest_manager = get_manifest_manager(
-                    backup_target, self.config.manifest_format, logger=self.logger
-                )
-                if self._manifest_manager.exists():
-                    self._manifest = self._manifest_manager.load_or_create(
-                        self.config.source_path
-                    )
-                else:
-                    existing_other = detect_manifest_manager(
-                        backup_target, logger=self.logger
-                    )
-                    loaded_other = existing_other.load() if existing_other else None
-                    if existing_other and loaded_other is not None:
-                        self._manifest = loaded_other
-                        self._manifest.format = self._manifest_manager.FORMAT
-                        self._migrated_from_manifest_path = existing_other.manifest_path
-                        self.logger.info(
-                            f"Migrating manifest format from "
-                            f"{existing_other.FORMAT.value} to "
-                            f"{self._manifest_manager.FORMAT.value}"
-                        )
-                    else:
-                        self._manifest = self._manifest_manager.create(
-                            self.config.source_path
-                        )
-                # Embed device hostname in manifest metadata
-                if self.config.device_name:
-                    self._manifest.hostname = self.config.device_name
-                self.logger.info(
-                    f"Manifest ({self._manifest_manager.FORMAT.value}): "
-                    f"{self._manifest.total_files} files tracked"
-                )
-
-            # 5. Scan source files
             scoped_folders: Optional[list[str]] = (
                 list(self.config.selected_folders)
                 if self.config.backup_mode == "select" and self.config.selected_folders is not None
@@ -166,148 +114,26 @@ class BackupEngine:
                 self.logger.warning("No files found for backup!")
                 return self.result
 
-            # 6. Detect changes - use manifest if available for faster detection
-            if self.config.use_manifest and self._manifest_manager and self._manifest:
-                diff = self._manifest_manager.diff(
-                    source_files, self._manifest, scoped_folders=scoped_folders
-                )
-                new_files = diff.new_files
-                modified_files = diff.modified_files
-                deleted_paths = diff.deleted_paths
-                self.logger.info(f"Manifest diff: {diff.summary}")
-            else:
-                # Fall back to traditional change detection
-                change_detector = ChangeDetector(self.config.use_hash_verification)
-                new_files, modified_files, deleted_files = change_detector.detect_changes(
-                    source_files,
-                    backup_target,
-                    self.logger,
-                    scoped_folders=scoped_folders,
-                )
-                deleted_paths = [str(p) for p in deleted_files] if deleted_files else []
+            # 4. Detect changes
+            new_files, modified_files, deleted_paths = self._compute_changes(
+                source_files, backup_target, scoped_folders
+            )
 
-            if scoped_folders is not None:
-                self._record_workflow_step(
-                    f"Scoped diff completed: +{len(new_files)} new, "
-                    f"~{len(modified_files)} modified, -{len(deleted_paths)} deleted "
-                    "(unselected folders untouched)"
-                )
+            # 5. Copy, update, and delete files
+            self._execute_file_operations(
+                new_files,
+                modified_files,
+                deleted_paths,
+                source_files,
+                backup_target,
+                scoped_folders,
+            )
 
-            # 7. Calculate total sizes
-            self._total_files = len(new_files) + len(modified_files)
-            self._total_bytes = sum(f.size for f in new_files + modified_files)
-            self.result.total_files = len(source_files)
-            self.result.total_size = sum(f.size for f in source_files.values())
+            # 6. Persist manifest state
+            self._finalize_manifest(deleted_paths, scoped_folders)
 
-            # 8. Perform backup
-            self.logger.section("Starting backup operation...")
-
-            # Copy new files
-            if new_files:
-                self._copy_files(new_files, backup_target, FileAction.COPIED)
-
-            # Update modified files
-            if modified_files:
-                self._copy_files(modified_files, backup_target, FileAction.UPDATED)
-
-            # Stop the copy progress bar cleanly before post-copy phases
-            self.logger.stop_progress()
-
-            # Delete old files
-            if deleted_paths:
-                self.logger.info(f"Removing {len(deleted_paths)} obsolete files/folders...")
-                self._delete_files([backup_target / p for p in deleted_paths])
-
-            # Count skipped
-            self.result.skipped_files = len(source_files) - len(new_files) - len(modified_files)
-
-            if scoped_folders is not None:
-                phase_label = "Dry-run simulation" if self.is_dry_run else "Backup execution"
-                self._record_workflow_step(
-                    f"{phase_label} finished: {self.result.copied_files} copied, "
-                    f"{self.result.updated_files} updated, {self.result.deleted_files} deleted, "
-                    f"{self.result.skipped_files} skipped"
-                )
-
-            # 9. Update manifest with backed up files. Skipped during dry-run:
-            #    simulated copies/deletes must never advance manifest state,
-            #    otherwise a later real run would wrongly skip those files.
-            if self.is_dry_run:
-                if self.config.use_manifest:
-                    self.logger.info("Dry-run: manifest left unchanged")
-            elif self.config.use_manifest and self._manifest_manager and self._manifest:
-                self._manifest = self._manifest_manager.update_from_backup(
-                    self._manifest, self._backed_up_files, deleted_paths=deleted_paths
-                )
-                if self.config.backup_mode == "select" and scoped_folders is not None:
-                    now = datetime.now()
-                    run_id = f"{now:%Y%m%d_%H%M%S}_#{self._manifest.backup_count}"
-                    meta = self.config.selection_metadata
-                    self._record_workflow_step(
-                        f"Manifest ({self._manifest_manager.FORMAT.value}) updated "
-                        f"with SelectiveBackupRecord {run_id}"
-                    )
-                    record = SelectiveBackupRecord(
-                        run_id=run_id,
-                        timestamp=now,
-                        command_option=meta.command_option if meta else "--select",
-                        scope="folders",
-                        source_root=(
-                            meta.source_root if meta and meta.source_root else str(self.config.source_path)
-                        ),
-                        selected_folders=list(scoped_folders),
-                        available_folders_count=(
-                            len(meta.available_folders) if meta else len(scoped_folders)
-                        ),
-                        files_scanned=self.result.total_files,
-                        files_copied=self.result.copied_files,
-                        files_updated=self.result.updated_files,
-                        files_deleted=self.result.deleted_files,
-                        files_skipped=self.result.skipped_files,
-                        bytes_copied=self.result.copied_size,
-                        duration_seconds=round(self.result.duration, 2),
-                        workflow_steps=list(meta.workflow_steps) if meta else [],
-                    )
-                    self._manifest.add_selective_backup(record)
-                else:
-                    self._manifest.last_backup_mode = "full"
-                    self._manifest.last_selected_folders = []
-
-                if self._manifest_manager.save(self._manifest):
-                    if (
-                        self._migrated_from_manifest_path is not None
-                        and self._migrated_from_manifest_path
-                        != self._manifest_manager.manifest_path
-                    ):
-                        try:
-                            self._migrated_from_manifest_path.unlink(missing_ok=True)
-                        except OSError:
-                            pass
-                        self._migrated_from_manifest_path = None
-                    self.logger.success(
-                        f"Manifest updated: {self._manifest.total_files} files tracked"
-                    )
-                else:
-                    self.logger.warning("Failed to save manifest")
-
-            # 10. Compress backup if requested
-            if self.config.compress_format:
-                if self.is_dry_run:
-                    self.logger.info(
-                        f"Dry-run: skipping {self.config.compress_format} archive creation"
-                    )
-                else:
-                    from smartbackup.core.compressor import BackupCompressor
-
-                    compressor = BackupCompressor(self.logger)
-                    archive_name = compressor.get_archive_name(
-                        self.config.device_name or "backup",
-                        self.config.compress_format,
-                    )
-                    archive_path = backup_root / archive_name
-                    compressor.compress(
-                        backup_target, archive_path, self.config.compress_format
-                    )
+            # 7. Compress backup if requested
+            self._maybe_compress(backup_root, backup_target)
 
         except Exception as e:
             self.logger.error(f"Backup error: {e}")
@@ -315,7 +141,7 @@ class BackupEngine:
 
         finally:
             self.logger.stop_progress()
-            self.result.end_time = datetime.now()
+            self.result.finish()
 
             # Write log file (skipped during dry-run to guarantee zero target writes).
             # Logging is best-effort: a vanished or unwritable medium must not turn
@@ -328,6 +154,231 @@ class BackupEngine:
                     self.logger.warning(f"Could not write log file: {e}")
 
         return self.result
+
+    def _prepare_backup_target(self) -> Optional[Path]:
+        """Validate paths, run legacy migration if needed, and prepare target directory."""
+        if not self._validate_paths():
+            # A failed validation is a real error. Without this, errors
+            # stays 0, SmartBackup.run() returns True, the CLI exits 0 and
+            # the completion handler reports success although nothing was
+            # copied (F11).
+            self.result.errors += 1
+            return None
+
+        backup_root = self.config.backup_path / self.config.backup_folder_name
+        if self.config.device_name:
+            # Migrate legacy layout if needed. Never during dry-run: a
+            # simulation must not reorganize files on the backup medium.
+            if not self.is_dry_run:
+                if not self._migrate_legacy_layout(backup_root):
+                    self.result.errors += 1
+                    return None
+            backup_target = backup_root / self.config.device_name
+        else:
+            backup_target = backup_root
+
+        if not self.is_dry_run:
+            backup_target.mkdir(parents=True, exist_ok=True)
+        self._backup_target = backup_target
+        return backup_target
+
+    def _initialize_manifest(self, backup_target: Path) -> None:
+        """Load, migrate, or create the backup manifest when tracking is enabled."""
+        self._migrated_from_manifest_path = None
+        if not self.config.use_manifest:
+            return
+
+        self._manifest_manager = get_manifest_manager(
+            backup_target, self.config.manifest_format, logger=self.logger
+        )
+        if self._manifest_manager.exists():
+            self._manifest = self._manifest_manager.load_or_create(self.config.source_path)
+        else:
+            existing_other = detect_manifest_manager(backup_target, logger=self.logger)
+            loaded_other = existing_other.load() if existing_other else None
+            if existing_other and loaded_other is not None:
+                self._manifest = loaded_other
+                self._manifest.format = self._manifest_manager.FORMAT
+                self._migrated_from_manifest_path = existing_other.manifest_path
+                self.logger.info(
+                    f"Migrating manifest format from "
+                    f"{existing_other.FORMAT.value} to "
+                    f"{self._manifest_manager.FORMAT.value}"
+                )
+            else:
+                self._manifest = self._manifest_manager.create(self.config.source_path)
+
+        # Embed device hostname in manifest metadata
+        if self.config.device_name:
+            self._manifest.hostname = self.config.device_name
+        self.logger.info(
+            f"Manifest ({self._manifest_manager.FORMAT.value}): "
+            f"{self._manifest.total_files} files tracked"
+        )
+
+    def _compute_changes(
+        self,
+        source_files: dict[Path, FileInfo],
+        backup_target: Path,
+        scoped_folders: Optional[list[str]],
+    ) -> tuple[list[FileInfo], list[FileInfo], list[str]]:
+        """Detect new, modified, and deleted files using manifest or ChangeDetector."""
+        if self.config.use_manifest and self._manifest_manager and self._manifest:
+            diff = self._manifest_manager.diff(
+                source_files, self._manifest, scoped_folders=scoped_folders
+            )
+            new_files = diff.new_files
+            modified_files = diff.modified_files
+            deleted_paths = diff.deleted_paths
+            self.logger.info(f"Manifest diff: {diff.summary}")
+        else:
+            # Fall back to traditional change detection
+            change_detector = ChangeDetector(self.config.use_hash_verification)
+            new_files, modified_files, deleted_files = change_detector.detect_changes(
+                source_files,
+                backup_target,
+                self.logger,
+                scoped_folders=scoped_folders,
+            )
+            deleted_paths = [str(p) for p in deleted_files] if deleted_files else []
+
+        if scoped_folders is not None:
+            self._record_workflow_step(
+                f"Scoped diff completed: +{len(new_files)} new, "
+                f"~{len(modified_files)} modified, -{len(deleted_paths)} deleted "
+                "(unselected folders untouched)"
+            )
+
+        return new_files, modified_files, deleted_paths
+
+    def _execute_file_operations(
+        self,
+        new_files: list[FileInfo],
+        modified_files: list[FileInfo],
+        deleted_paths: list[str],
+        source_files: dict[Path, FileInfo],
+        backup_target: Path,
+        scoped_folders: Optional[list[str]],
+    ) -> None:
+        """Execute parallel copies/updates, remove obsolete files, and record stats."""
+        self._total_files = len(new_files) + len(modified_files)
+        self._total_bytes = sum(f.size for f in new_files + modified_files)
+        self.result.total_files = len(source_files)
+        self.result.total_size = sum(f.size for f in source_files.values())
+
+        self.logger.section("Starting backup operation...")
+
+        if new_files:
+            self._copy_files(new_files, backup_target, FileAction.COPIED)
+
+        if modified_files:
+            self._copy_files(modified_files, backup_target, FileAction.UPDATED)
+
+        # Stop the copy progress bar cleanly before post-copy phases
+        self.logger.stop_progress()
+
+        if deleted_paths:
+            self.logger.info(f"Removing {len(deleted_paths)} obsolete files/folders...")
+            self._delete_files([backup_target / p for p in deleted_paths])
+
+        self.result.skipped_files = len(source_files) - len(new_files) - len(modified_files)
+
+        if scoped_folders is not None:
+            phase_label = "Dry-run simulation" if self.is_dry_run else "Backup execution"
+            self._record_workflow_step(
+                f"{phase_label} finished: {self.result.copied_files} copied, "
+                f"{self.result.updated_files} updated, {self.result.deleted_files} deleted, "
+                f"{self.result.skipped_files} skipped"
+            )
+
+    def _finalize_manifest(
+        self,
+        deleted_paths: list[str],
+        scoped_folders: Optional[list[str]],
+    ) -> None:
+        """Update and persist manifest state (skipped during dry-run)."""
+        # Skipped during dry-run: simulated copies/deletes must never advance
+        # manifest state, otherwise a later real run would wrongly skip files.
+        if self.is_dry_run:
+            if self.config.use_manifest:
+                self.logger.info("Dry-run: manifest left unchanged")
+            return
+
+        if not (self.config.use_manifest and self._manifest_manager and self._manifest):
+            return
+
+        self._manifest = self._manifest_manager.update_from_backup(
+            self._manifest, self._backed_up_files, deleted_paths=deleted_paths
+        )
+        if self.config.backup_mode == "select" and scoped_folders is not None:
+            now = datetime.now()
+            run_id = f"{now:%Y%m%d_%H%M%S}_#{self._manifest.backup_count}"
+            meta = self.config.selection_metadata
+            self._record_workflow_step(
+                f"Manifest ({self._manifest_manager.FORMAT.value}) updated "
+                f"with SelectiveBackupRecord {run_id}"
+            )
+            record = SelectiveBackupRecord(
+                run_id=run_id,
+                timestamp=now,
+                command_option=meta.command_option if meta else "--select",
+                scope="folders",
+                source_root=(
+                    meta.source_root if meta and meta.source_root else str(self.config.source_path)
+                ),
+                selected_folders=list(scoped_folders),
+                available_folders_count=(
+                    len(meta.available_folders) if meta else len(scoped_folders)
+                ),
+                files_scanned=self.result.total_files,
+                files_copied=self.result.copied_files,
+                files_updated=self.result.updated_files,
+                files_deleted=self.result.deleted_files,
+                files_skipped=self.result.skipped_files,
+                bytes_copied=self.result.copied_size,
+                duration_seconds=round(self.result.duration, 2),
+                workflow_steps=list(meta.workflow_steps) if meta else [],
+            )
+            self._manifest.add_selective_backup(record)
+        else:
+            self._manifest.last_backup_mode = "full"
+            self._manifest.last_selected_folders = []
+
+        if self._manifest_manager.save(self._manifest):
+            if (
+                self._migrated_from_manifest_path is not None
+                and self._migrated_from_manifest_path != self._manifest_manager.manifest_path
+            ):
+                try:
+                    self._migrated_from_manifest_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                self._migrated_from_manifest_path = None
+            self.logger.success(
+                f"Manifest updated: {self._manifest.total_files} files tracked"
+            )
+        else:
+            self.logger.warning("Failed to save manifest")
+
+    def _maybe_compress(self, backup_root: Path, backup_target: Path) -> None:
+        """Compress the backup directory into an archive if configured."""
+        if not self.config.compress_format:
+            return
+        if self.is_dry_run:
+            self.logger.info(
+                f"Dry-run: skipping {self.config.compress_format} archive creation"
+            )
+            return
+
+        from smartbackup.core.compressor import BackupCompressor
+
+        compressor = BackupCompressor(self.logger)
+        archive_name = compressor.get_archive_name(
+            self.config.device_name or "backup",
+            self.config.compress_format,
+        )
+        archive_path = backup_root / archive_name
+        compressor.compress(backup_target, archive_path, self.config.compress_format)
 
     def _record_workflow_step(self, step: str) -> None:
         """Append a workflow step to selection_metadata when tracing --select runs."""
