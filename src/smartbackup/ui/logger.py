@@ -18,6 +18,7 @@ from rich.progress import (
     MofNCompleteColumn,
     Progress,
     SpinnerColumn,
+    TaskID,
     TextColumn,
     TimeRemainingColumn,
     TransferSpeedColumn,
@@ -26,6 +27,7 @@ from rich.table import Table
 from rich.text import Text
 
 from smartbackup.models import BackupResult, FileAction
+from smartbackup.ui.colors import console as shared_console
 
 
 class BackupLogger:
@@ -39,17 +41,22 @@ class BackupLogger:
     - Timestamps for all entries
     """
 
-    def __init__(self, log_file: Optional[Path] = None, verbose: bool = True):
+    def __init__(
+        self,
+        log_file: Optional[Path] = None,
+        verbose: bool = True,
+        console: Optional[Console] = None,
+    ):
         self.log_file = log_file
         self.verbose = verbose
         self.lock = threading.RLock()
         self._log_buffer: list[str] = []
         self._progress_line_active = False
-        self.console = Console(highlight=False)
+        self.console = console or shared_console
 
         # Rich progress bar (lazily initialised, kept alive across file logs)
         self._progress_bar: Optional[Progress] = None
-        self._progress_task_id: Optional[int] = None
+        self._progress_task_id: Optional[TaskID] = None
         self._progress_total: int = 0
 
     def _timestamp(self) -> str:

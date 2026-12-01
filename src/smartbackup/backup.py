@@ -7,7 +7,6 @@ import platform
 from pathlib import Path
 from typing import Optional
 
-from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 
@@ -20,6 +19,7 @@ from smartbackup.platform.devices import DeviceDetector
 from smartbackup.platform.identity import get_device_name
 from smartbackup.platform.resolver import PathResolver
 from smartbackup.platform.runtime import ensure_utf8_console
+from smartbackup.ui.colors import console
 from smartbackup.ui.logger import BackupLogger
 
 DEFAULT_MAX_RETRIES = 3
@@ -168,13 +168,12 @@ class SmartBackup:
 
         content = Group(Align.center(art), subtitle)
 
-        _console = Console(highlight=False)
-        _console.print()
-        _console.print(
+        console.print()
+        console.print(
             Panel(
                 content,
                 style="cyan",
                 padding=(1, 4),
             )
         )
-        _console.print()
+        console.print()

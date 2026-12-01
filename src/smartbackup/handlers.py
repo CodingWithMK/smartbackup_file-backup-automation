@@ -8,14 +8,12 @@ import subprocess
 from pathlib import Path
 from typing import Optional
 
-from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Prompt
 
 from smartbackup.models import BackupResult
+from smartbackup.ui.colors import console
 from smartbackup.ui.logger import BackupLogger
-
-console = Console(highlight=False)
 
 _NOTIFICATION_TIMEOUT_SECONDS = 5
 

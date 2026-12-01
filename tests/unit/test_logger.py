@@ -2,12 +2,15 @@
 Unit tests for ui.colors and ui.logger.
 """
 
+import io
 from pathlib import Path
 
 import pytest
+from rich.console import Console
 
 from smartbackup.models import BackupResult, FileAction
 from smartbackup.ui.colors import Colors
+from smartbackup.ui.colors import console as shared_console
 from smartbackup.ui.logger import BackupLogger
 
 
@@ -155,3 +158,36 @@ class TestBackupLogger:
         captured = capsys.readouterr()
         assert "COPIED" in captured.out
         assert "file1.txt" in captured.out
+
+    def test_logger_uses_shared_themed_console_by_default(self):
+        """BackupLogger should default to the themed singleton from ui.colors (Q11)."""
+        logger = BackupLogger(verbose=True)
+        assert logger.console is shared_console
+
+    def test_logger_supports_injected_console(self, capsys):
+        """BackupLogger should write to an injected Console rather than stdout (Q11)."""
+        stream = io.StringIO()
+        custom_console = Console(file=stream, force_terminal=False, highlight=False)
+        logger = BackupLogger(verbose=True, console=custom_console)
+
+        assert logger.console is custom_console
+        logger.info("injected-stream-message")
+
+        assert "injected-stream-message" in stream.getvalue()
+        assert "injected-stream-message" not in capsys.readouterr().out
+
+    def test_modules_share_single_themed_console_singleton(self, tmp_path: Path):
+        """All UI/CLI/platform modules must share smartbackup.ui.colors.console (Q11)."""
+        import smartbackup.backup as backup_mod
+        import smartbackup.cli as cli_mod
+        import smartbackup.core.restore as restore_mod
+        import smartbackup.handlers as handlers_mod
+        import smartbackup.platform.scheduler as scheduler_mod
+        from smartbackup.ui.selector import FolderSelector
+
+        assert backup_mod.console is shared_console
+        assert cli_mod.console is shared_console
+        assert restore_mod.console is shared_console
+        assert handlers_mod.console is shared_console
+        assert scheduler_mod.console is shared_console
+        assert FolderSelector(tmp_path).console is shared_console

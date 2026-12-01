@@ -6,11 +6,11 @@ import platform
 from pathlib import Path
 from typing import Optional
 
-from rich.console import Console
 from rich.panel import Panel
 from rich.syntax import Syntax
 
 from smartbackup.platform.runtime import build_cli_command
+from smartbackup.ui.colors import console
 
 
 class SchedulerHelper:
@@ -39,7 +39,6 @@ class SchedulerHelper:
     @staticmethod
     def _setup_windows_task(script_path: Path, interval_hours: int) -> None:
         """Creates Windows Scheduled Task."""
-        console = Console(highlight=False)
         task_name = "SmartBackup"
         cli_cmd = build_cli_command()
         program_path = cli_cmd[0]
@@ -74,7 +73,6 @@ class SchedulerHelper:
     @staticmethod
     def _setup_macos_launchd(script_path: Path, interval_hours: int) -> None:
         """Creates macOS LaunchAgent."""
-        console = Console(highlight=False)
         plist_path = Path.home() / "Library" / "LaunchAgents" / "com.smartbackup.plist"
         interval_seconds = interval_hours * 3600
         program_args_xml = "\n".join(
@@ -114,7 +112,6 @@ class SchedulerHelper:
     @staticmethod
     def _setup_linux_cron(script_path: Path, interval_hours: int) -> None:
         """Shows cron setup for Linux."""
-        console = Console(highlight=False)
         cron_schedule = f"0 */{interval_hours} * * *" if interval_hours < 24 else "0 9 * * *"
         exec_cmd = " ".join(build_cli_command())
 
