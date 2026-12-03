@@ -23,9 +23,9 @@ Automatically backup your important files while skipping `node_modules`, virtual
 ---
 
 > # 📖 **Full documentation: [SmartBackup User Guide](docs/USER_GUIDE.md)**
-> Installation (pip / uv / dev), **every CLI command and flag**, incremental manifests,
-> auto-detect watcher & background daemon, restore & recovery, configuration, and
-> cross-platform troubleshooting — all in one place.
+> Installation (one-line standalone binary / pip / uv / dev), **every CLI command and flag**,
+> incremental manifests, auto-detect watcher & background daemon, restore & recovery,
+> configuration, and cross-platform troubleshooting — all in one place.
 
 ---
 
@@ -192,7 +192,7 @@ Contributions are welcome! Here's how:
 1. Fork the repository
 2. Create a branch: `git checkout -b feature/amazing-feature`
 3. Make your changes
-4. Run tests: `pytest` · Lint: `ruff check .`
+4. Run tests: `pytest` · Lint: `ruff check .` · Type check: `mypy src/smartbackup/`
 5. Commit: `git commit -m 'Add amazing feature'`
 6. Push: `git push origin feature/amazing-feature`
 7. Open a Pull Request

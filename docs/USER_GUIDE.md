@@ -36,7 +36,8 @@ virtual environments, build outputs, version-control metadata, and caches.
 |---|---|
 | **Smart filtering** | A four-tier exclusion engine (exact names, file extensions, glob patterns, virtual-env structure detection) skips gigabytes of regenerable artifacts before they are ever copied. |
 | **Zero/minimal dependencies** | The runtime requires only [`rich`](https://github.com/Textualize/rich) and [`typer`](https://github.com/tiangolo/typer). Compression, hashing, manifests, and restore all use the Python standard library — no external binaries. |
-| **Manifest change detection** | A JSON manifest (`.smartbackup_manifest.json`) stored *on the backup drive* records every file's size, mtime, and optional SHA-256 hash, so later runs copy only new/changed files and remove files you deleted from the source. |
+| **Manifest change detection** | A JSON (`.smartbackup_manifest.json`) or SQLite (`.smartbackup_manifest.db`) manifest stored *on the backup drive* records every file's size, mtime, and optional SHA-256 hash, so later runs copy only new/changed files and remove files you deleted from the source. |
+| **Interactive selective backup** | Pass `--select` to pick specific top-level folders via a zero-dependency keyboard TUI while keeping unselected folders immune from deletion and recording an audit trail. |
 | **Hostname device isolation** | Each machine backs up into `Documents-Backup/<hostname>/`, so several computers can safely share one external drive without overwriting each other. |
 | **Cross-platform, zero-config** | Windows, macOS, and Linux are all supported with automatic Documents-folder resolution, external-drive detection, and native terminal/OS integration. |
 
@@ -53,7 +54,7 @@ something else (or add SmartBackup alongside it) for point-in-time disaster reco
 
 ### Requirements
 
-- Python **3.9 or newer** (`requires-python = ">=3.9"`)
+- Python **3.9 or newer** (`requires-python = ">=3.9"`) — or **no Python at all** when using the standalone prebuilt binary installer below
 - A writable destination: external drive, USB stick, or any directory you choose
 - ~100 MB free space on the target (minimum enforced by the auto-detector)
 
@@ -65,7 +66,27 @@ All examples in this guide use the `smartbackup` command. If you don't install t
 every example also works verbatim via `python main.py` (from the repo root) or
 `python -m smartbackup`.
 
-### Option 1 — Run directly (no installation)
+### Option 1 — One-Line Standalone Binary Install (No Python Required)
+
+Install the prebuilt single-file executable from [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) on a clean machine — no Python, `pip`, or `uv` needed. Both installers verify the downloaded binary against `SHA256SUMS.txt`:
+
+**macOS & Linux (`curl`):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | sh
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
+```
+
+Optional environment variables:
+- `SMARTBACKUP_VERSION` — pin a specific release tag (e.g. `v0.9.0`); defaults to latest.
+- `SMARTBACKUP_INSTALL_DIR` — override install directory (defaults to `~/.local/bin` on macOS/Linux and `%LOCALAPPDATA%\Programs\SmartBackup` on Windows).
+
+### Option 2 — Run directly from source (no installation)
 
 ```bash
 git clone https://github.com/CodingWithMK/smartbackup_file-backup-automation.git
@@ -76,7 +97,7 @@ python main.py            # backups work with no install step at all
 
 `main.py` adds `src/` to `sys.path` automatically, so no installation is required.
 
-### Option 2 — Install with pip
+### Option 3 — Install with pip
 
 ```bash
 git clone https://github.com/CodingWithMK/smartbackup_file-backup-automation.git
@@ -88,10 +109,10 @@ pip install .             # regular install → provides the `smartbackup` comma
 Editable (development) install:
 
 ```bash
-pip install -e ".[dev]"   # -e = live-editable, [dev] adds pytest, pytest-cov, ruff
+pip install -e ".[dev]"   # -e = live-editable, [dev] adds pytest, pytest-cov, ruff, mypy
 ```
 
-### Option 3 — Install with uv (recommended for developers)
+### Option 4 — Install with uv (recommended for developers)
 
 ```bash
 git clone https://github.com/CodingWithMK/smartbackup_file-backup-automation.git
@@ -123,7 +144,7 @@ pip install . --upgrade      # from a fresh clone, to upgrade
 
 | Entry point | Needs install? | Notes |
 |---|---|---|
-| `smartbackup` | Yes (`pip install .`) | Console script defined as `smartbackup = smartbackup:main` |
+| `smartbackup` | Yes (standalone installer or `pip install .`) | Standalone binary (`install.sh`/`install.ps1`) or console script `smartbackup = smartbackup:main` |
 | `python -m smartbackup` | Yes (package importable) | Same code path as the console script |
 | `python main.py` | No | Repo-root convenience runner; adds `src/` to `sys.path` |
 
@@ -138,6 +159,8 @@ After every backup run, SmartBackup writes a manifest to the backup drive:
 ```
 <backup>/Documents-Backup/<Device>/.smartbackup_manifest.json
 ```
+
+*(Or `.smartbackup_manifest.db` when using `--manifest-format sqlite` or `config set manifest_format sqlite`. Switching between `json` and `sqlite` migrates existing history automatically and removes the superseded file after a successful non-dry-run save.)*
 
 The manifest records, per file: `hash` (SHA-256, optional), `size`, `mtime`,
 `permissions`, `backed_up_at` — plus header metadata: `source` (original path),
@@ -207,6 +230,8 @@ Options:
   [3] Cancel                          → exit without backup
 ```
 
+*(Pressing `Ctrl+C` or running with closed/piped stdin (`EOF`) cancels cleanly without re-prompting.)*
+
 List what's currently available:
 
 ```bash
@@ -268,8 +293,10 @@ Four tiers are checked for every scanned entry (first match wins), matched again
 
 1. **Exact name match** — e.g. `node_modules`, `.git`, `venv`, `__pycache__`, `dist`, …
 2. **Excluded extension** — `.pyc .pyo .pyd .class .o .obj .exe .dll .so .dylib .log .tmp .temp`
-3. **Glob pattern** — entries containing `*`/`?` are converted to regexes:
+3. **Glob pattern** — entries containing `*`/`?` are translated safely via `fnmatch.translate()`
+   (so regex metacharacters like `+`, `(`, `)`, `[`, `$` in filenames never crash matching):
    `*.egg-info`, `*.swp`, `*.swo`, `*.tmp`, `*.temp`, `*.log`, `*.bak`, `~*`
+   *(Matching is case-insensitive by default across all OSes; Python callers can opt into `ExclusionFilter(..., case_sensitive=True)`.)*
 4. **Virtual-environment structure detection** — a directory containing `pyvenv.cfg`,
    `Scripts/activate`, `bin/activate`, `Scripts/python.exe`, `bin/python`, or
    `lib/python3` is skipped as a venv regardless of its name.
@@ -330,13 +357,15 @@ smartbackup [OPTIONS]                    # default action = run a backup
 ├── restore [OPTIONS]                    # restore files from a backup
 ├── compress [OPTIONS]                   # archive an existing backup
 ├── watch [OPTIONS]                      # foreground drive watcher
+├── schedule [OPTIONS]                   # print OS scheduled-backup recipes
 ├── config                              # inspect/update persistent config
 │   ├── list / get / set / unset
 │   └── exclude / unexclude
 └── daemon                              # background watcher service
     ├── install
     ├── status
-    └── uninstall
+    ├── uninstall
+    └── clear-state
 ```
 
 Every command supports `--help` (`smartbackup restore --help`, …).
@@ -365,7 +394,7 @@ Every command supports `--help` (`smartbackup restore --help`, …).
 | `--hash` | | | off | SHA-256 change detection for files **up to 50 MB** |
 | `--hash-all` | | | off | SHA-256 for **all** files regardless of size (implies `--hash`; slower) |
 | `--version` | `-v` | | — | Print `smartbackup 0.9.0` and exit |
-| `--help` | `-h` | | — | Show help and exit |
+| `--help` | | | — | Show help and exit |
 
 ### 4.2 Everyday recipes
 
@@ -411,7 +440,8 @@ How the tiers work:
 - **`--hash-all`:** every file is hashed regardless of size. Use when content integrity
   matters more than speed (bit-rot detection, network drives that don't update mtime).
 - **`--verify`:** independently re-reads the backup and reports `Missing:`, `Size mismatch:`,
-  and `Hash mismatch:` entries. Exit code `0` = clean, `1` = problems found.
+  `Hash mismatch:`, and `Error hashing` (if a file cannot be read during hashing) entries.
+  Exit code `0` = clean, `1` = problems found.
   Hash checks only run for files whose hashes were recorded (i.e. you backed up with
   `--hash`/`--hash-all` at some point).
 
@@ -456,6 +486,7 @@ smartbackup --no-manifest                          # opt out of manifest trackin
 | `--conflict` | | TEXT | Conflict strategy: `skip` (default), `overwrite`, `newer`, `rename`. Takes precedence over `--overwrite` |
 | `--dry-run` | | | Preview the restore without copying anything |
 | `--list` | | | List files in the backup and exit |
+| `--manifest-info` | | | Display manifest metadata summary as a formatted table and exit |
 | `--device-name` | | TEXT | Device subfolder to restore from (default: auto-detected hostname, then legacy layout) |
 
 ### 4.4 `smartbackup compress` options
@@ -487,13 +518,15 @@ smartbackup --no-manifest                          # opt out of manifest trackin
 | `smartbackup config unexclude <pattern>...` | Remove custom exclusion patterns |
 
 Supported keys: `preferred_target`, `device_name` (sanitized to a filesystem-safe folder
-name), `auto_watch_cooldown` (integer ≥ 0), `preferred_terminal`, and `exclusions`
-(managed only through `exclude`/`unexclude`). Unknown keys exit `1` with the valid list.
+name), `auto_watch_cooldown` (integer ≥ 0), `preferred_terminal`, `manifest_format`
+(`json` or `sqlite`), and `exclusions` (managed only through `exclude`/`unexclude`).
+Unknown keys exit `1` with the valid list.
 
 ```bash
 smartbackup config set auto_watch_cooldown 60
 smartbackup config set device_name "Work Laptop"    # stored as Work-Laptop
 smartbackup config set preferred_target MY_BACKUP_DISK
+smartbackup config set manifest_format sqlite
 smartbackup config exclude "*.iso" "LargeDatasets"
 smartbackup config unexclude "*.iso"
 smartbackup config list
@@ -506,6 +539,7 @@ smartbackup config list
 | `smartbackup daemon install` | Register **and start** the OS background watcher service |
 | `smartbackup daemon status` | Show Installed / Status (with PID) / Service Path / Details |
 | `smartbackup daemon uninstall` | Stop and remove the background service |
+| `smartbackup daemon clear-state` | Clear watcher debounce cooldown state (`watcher_state.json`) |
 
 No options; details in [§5](#5-auto-detect-daemon--watcher-guide).
 
@@ -529,9 +563,9 @@ known backup drive appears, opens a native terminal window asking whether to bac
 A drive triggers the watcher only if **any** of these match (`DriveMatcher`):
 
 1. Its label matches `preferred_target` from your config (or the passed label), or
-2. `Documents-Backup/<hostname>/.smartbackup_manifest.json` exists, or
+2. `Documents-Backup/<hostname>/.smartbackup_manifest.json` (or `.smartbackup_manifest.db`) exists, or
 3. the folder `Documents-Backup/<hostname>/` exists, or
-4. legacy layout: `Documents-Backup/.smartbackup_manifest.json` exists.
+4. legacy layout: `Documents-Backup/.smartbackup_manifest.json` (or `.smartbackup_manifest.db`) exists.
 
 > **Important:** a brand-new, empty drive never matches (there is no manifest yet). Seed it
 > once manually — `smartbackup --target /path/to/drive` — and the watcher will recognize it
@@ -852,8 +886,10 @@ Example `config.json`:
 
 > Every key above is settable from the CLI with `smartbackup config set <key> <value>`
 > (§4.6). The watcher cooldown resolves as `watch --cooldown` → `auto_watch_cooldown`
-> config → `300`. Keep the JSON valid (commas between entries); SmartBackup tolerates a
-> corrupt file by treating it as empty, and an invalid cooldown falls back to `300`.
+> config → `300`. Config saves write atomically via a temporary file. If `config.json` is
+> corrupt or unreadable, SmartBackup prints a visible warning instead of silently resetting it
+> and preserves a collision-safe `config.json.corrupt.<timestamp>` backup before overwriting;
+> an invalid cooldown falls back to `300`.
 
 ### 7.3 Adding custom exclusions
 
@@ -923,9 +959,9 @@ python -m smartbackup --target E:\ --prompt
 drives). Your system disk (C:) is never a backup *target*, but pinned `--target E:\` always
 works regardless of enumeration quirks.
 
-**Legacy-console encoding errors.** On old console hosts you may see
-`UnicodeEncodeError: 'charmap' codec can't encode characters` from the ASCII-art banner.
-Fix: use Windows Terminal, or set UTF-8 mode first:
+**Legacy-console encoding errors.** SmartBackup automatically reconfigures `stdout`/`stderr`
+to UTF-8 on startup (`ensure_utf8_console()`). On very old console hosts that still fail to
+render the banner (`UnicodeEncodeError: 'charmap'`), use Windows Terminal or set UTF-8 mode:
 
 ```powershell
 $env:PYTHONUTF8="1"; smartbackup
@@ -1080,11 +1116,11 @@ smartbackup daemon   install | status | uninstall | clear-state
 
 | What | Path |
 |---|---|
-| Config (Windows) | `%APPDATA%\SmartBackup\config.json` |
-| Config (macOS/Linux) | `~/.config/smartbackup/config.json` |
+| Config (Windows) | `%APPDATA%\SmartBackup\config.json` (corrupt backups: `config.json.corrupt.<timestamp>`) |
+| Config (macOS/Linux) | `~/.config/smartbackup/config.json` (corrupt backups: `config.json.corrupt.<timestamp>`) |
 | Watcher debounce state | `<config dir>/watcher_state.json` |
 | Watcher daemon logs (macOS) | `~/.config/smartbackup/logs/watcher.log`, `watcher.err.log` |
-| Backup manifest | `<target>/Documents-Backup/<Device>/.smartbackup_manifest.json` |
+| Backup manifest | `<target>/Documents-Backup/<Device>/.smartbackup_manifest.json` (or `.smartbackup_manifest.db`) |
 | Backup logs | `<target>/Documents-Backup/<Device>/_backup_logs/backup_YYYYMMDD_HHMMSS.log` |
 | Archives | `<target>/Documents-Backup/<Device>_<YYYYMMDD_HHMMSS>.zip\|tar.gz` |
 | Local temp fallback | `~/.local_backup_temp` |
