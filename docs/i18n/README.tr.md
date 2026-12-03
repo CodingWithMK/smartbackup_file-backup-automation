@@ -1,4 +1,4 @@
-<!-- Source: README.md | Version: 0.9.0 | Language: tr (Türkçe) | Synced: 2026-11-25 -->
+<!-- Source: README.md | Version: 0.9.0 | Language: tr (Türkçe) | Synced: 2026-12-04 -->
 
 <div align="center">
 
@@ -25,9 +25,9 @@
 ---
 
 > # 📖 **Tam dokümantasyon: [SmartBackup Kullanıcı Kılavuzu](USER_GUIDE.tr.md)**
-> Kurulum (`pip` / `uv` / geliştirme ortamı), **tüm CLI komutları ve parametreleri**, artımlı manifest
-> yönetimi, otomatik sürücü izleyici ve arka plan servisi, geri yükleme ve kurtarma, yapılandırma ve
-> platformlar arası sorun giderme — hepsi tek bir yerde.
+> Kurulum (tek satırda bağımsız ikili dosya / `pip` / `uv` / geliştirme ortamı), **tüm CLI komutları ve parametreleri**,
+> artımlı manifest yönetimi, otomatik sürücü izleyici ve arka plan servisi, geri yükleme ve kurtarma,
+> yapılandırma ve platformlar arası sorun giderme — hepsi tek bir yerde.
 
 ---
 
@@ -194,7 +194,7 @@ Katkılarınız memnuniyetle karşılanır! Başlamak için:
 1. Depoyu fork'layın
 2. Yeni bir dal oluşturun: `git checkout -b feature/amazing-feature`
 3. Değişikliklerinizi yapın
-4. Testleri çalıştırın: `pytest` · Linter: `ruff check .`
+4. Testleri çalıştırın: `pytest` · Linter: `ruff check .` · Tip denetimi: `mypy src/smartbackup/`
 5. Değişikliklerinizi commit edin: `git commit -m 'Add amazing feature'`
 6. Dalınızı gönderin: `git push origin feature/amazing-feature`
 7. Bir Pull Request açın

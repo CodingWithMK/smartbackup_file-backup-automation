@@ -1,4 +1,4 @@
-<!-- Source: README.md | Version: 0.9.0 | Language: de (Deutsch) | Synced: 2026-11-25 -->
+<!-- Source: README.md | Version: 0.9.0 | Language: de (Deutsch) | Synced: 2026-12-04 -->
 
 <div align="center">
 
@@ -25,9 +25,9 @@ Sichere deine wichtigen Dateien automatisch und überspringe dabei `node_modules
 ---
 
 > # 📖 **Vollständige Dokumentation: [SmartBackup Benutzerhandbuch](USER_GUIDE.de.md)**
-> Installation (`pip` / `uv` / Entwicklung), **alle CLI-Befehle und Optionen**, inkrementelle
-> Manifeste, Auto-Detect-Watcher & Hintergrunddienst, Wiederherstellung, Konfiguration und
-> plattformübergreifende Fehlerbehebung — alles an einem Ort.
+> Installation (einzeiliges Standalone-Binary / `pip` / `uv` / Entwicklung), **alle CLI-Befehle und Optionen**,
+> inkrementelle Manifeste, Auto-Detect-Watcher & Hintergrunddienst, Wiederherstellung, Konfiguration
+> und plattformübergreifende Fehlerbehebung — alles an einem Ort.
 
 ---
 
@@ -195,7 +195,7 @@ Beiträge sind jederzeit willkommen! So geht's:
 1. Repository forken
 2. Neuen Branch erstellen: `git checkout -b feature/amazing-feature`
 3. Änderungen umsetzen
-4. Tests & Linter ausführen: `pytest` · `ruff check .`
+4. Tests, Linter & Typprüfung ausführen: `pytest` · `ruff check .` · `mypy src/smartbackup/`
 5. Änderungen committen: `git commit -m 'Add amazing feature'`
 6. Branch pushen: `git push origin feature/amazing-feature`
 7. Einen Pull Request öffnen

@@ -1,4 +1,4 @@
-<!-- Source: docs/USER_GUIDE.md | Version: 0.9.0 | Language: tr (Türkçe) | Synced: 2026-11-25 -->
+<!-- Source: docs/USER_GUIDE.md | Version: 0.9.0 | Language: tr (Türkçe) | Synced: 2026-12-04 -->
 
 # SmartBackup Kullanıcı Kılavuzu
 
@@ -39,6 +39,7 @@ kontrol meta verileri ve önbellekler gibi geliştirme artıklarını otomatik o
 | **Akıllı filtreleme** | Dört katmanlı hariç tutma motoru (tam adlar, dosya uzantıları, glob kalıpları, sanal ortam yapı algılama), yeniden oluşturulabilen gigabaytlarca çıktıyı hiç kopyalamadan atlar. |
 | **Minimal bağımlılık** | Çalışma zamanı yalnızca [`rich`](https://github.com/Textualize/rich) ve [`typer`](https://github.com/tiangolo/typer) gerektirir. Sıkıştırma, özetleme (hashing), manifest yönetimi ve geri yükleme tamamen Python standart kütüphanesiyle çalışır — harici ikili dosya gerekmez. |
 | **Manifest tabanlı değişiklik algılama** | *Yedekleme diskinde* saklanan JSON (`.smartbackup_manifest.json`) veya SQLite (`.smartbackup_manifest.db`) manifesti her dosyanın boyutunu, değişiklik zamanını (`mtime`) ve isteğe bağlı SHA-256 özetini tutar; sonraki çalıştırmalar yalnızca yeni/değişen dosyaları kopyalar ve kaynaktan sildiğiniz dosyaları yedekten kaldırır. |
+| **Etkileşimli seçmeli yedekleme** | `--select` ile ek bağımlılık gerektirmeyen klavye menüsü üzerinden belirli üst düzey klasörleri seçin; seçilmeyen klasörler silinmeye karşı korunur ve denetim geçmişi kaydedilir. |
 | **Makine adına göre cihaz izolasyonu** | Her bilgisayar `Documents-Backup/<hostname>/` altına yedekleme yapar; böylece birden fazla bilgisayar aynı harici diski birbirinin üzerine yazmadan güvenle paylaşır. |
 | **Platformlar arası, sıfır yapılandırma** | Windows, macOS ve Linux üzerinde otomatik `Documents` klasörü bulma, harici sürücü algılama ve yerel terminal/işletim sistemi entegrasyonu kutudan çıktığı gibi çalışır. |
 
@@ -67,7 +68,27 @@ SmartBackup'ı bunun yanında konumlandırın.
 Bu kılavuzdaki tüm örnekler `smartbackup` komutunu kullanır. Paketi kurmadan kullanıyorsanız her
 örnek depo kökünden `python main.py` veya `python -m smartbackup` ile de birebir çalışır.
 
-### Seçenek 1 — Doğrudan çalıştırma (kurulum gerektirmez)
+### Seçenek 1 — Tek Satırda Bağımsız İkili Dosya Kurulumu (Python Gerektirmez)
+
+Temiz bir makinede doğrudan [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) üzerinden önceden derlenmiş tek dosyalık çalıştırılabilir uygulamayı kurun — Python, `pip` veya `uv` gerekmez. Her iki kurucu da indirilen dosyayı `SHA256SUMS.txt` ile doğrular:
+
+**macOS & Linux (`curl`):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | sh
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
+```
+
+İsteğe bağlı ortam değişkenleri:
+- `SMARTBACKUP_VERSION` — belirli bir sürüm etiketini sabitler (örn. `v0.9.0`); varsayılan en son sürümdür.
+- `SMARTBACKUP_INSTALL_DIR` — kurulum dizinini değiştirir (varsayılan: macOS/Linux'ta `~/.local/bin`, Windows'ta `%LOCALAPPDATA%\Programs\SmartBackup`).
+
+### Seçenek 2 — Kaynak koddan doğrudan çalıştırma (kurulum gerektirmez)
 
 ```bash
 git clone https://github.com/CodingWithMK/smartbackup_file-backup-automation.git
@@ -78,7 +99,7 @@ python main.py            # kurulum adımı olmadan doğrudan yedekleme yapar
 
 `main.py`, `src/` dizinini otomatik olarak `sys.path`'e ekler; kurulum gerekmez.
 
-### Seçenek 2 — pip ile kurulum
+### Seçenek 3 — pip ile kurulum
 
 ```bash
 git clone https://github.com/CodingWithMK/smartbackup_file-backup-automation.git
@@ -90,10 +111,10 @@ pip install .             # standart kurulum → `smartbackup` komutunu sağlar
 Düzenlenebilir (geliştirme) kurulumu:
 
 ```bash
-pip install -e ".[dev]"   # -e = canlı düzenlenebilir, [dev] pytest, pytest-cov ve ruff ekler
+pip install -e ".[dev]"   # -e = canlı düzenlenebilir, [dev] pytest, pytest-cov, ruff ve mypy ekler
 ```
 
-### Seçenek 3 — uv ile kurulum (geliştiriciler için önerilen)
+### Seçenek 4 — uv ile kurulum (geliştiriciler için önerilen)
 
 ```bash
 git clone https://github.com/CodingWithMK/smartbackup_file-backup-automation.git
@@ -276,8 +297,10 @@ adına** karşı büyük/küçük harf duyarsız olarak değerlendirilir:
 
 1. **Tam ad eşleşmesi** — örn. `node_modules`, `.git`, `venv`, `__pycache__`, `dist`, …
 2. **Hariç tutulan uzantı** — `.pyc .pyo .pyd .class .o .obj .exe .dll .so .dylib .log .tmp .temp`
-3. **Glob kalıbı** — `*`/`?` içeren kurallar düzenli ifadeye dönüştürülür:
+3. **Glob kalıbı** — `*`/`?` içeren kurallar `fnmatch.translate()` ile güvenli biçimde çevrilir
+   (dosya adlarındaki `+`, `(`, `)`, `[`, `$` gibi regex karakterleri hata oluşturmaz):
    `*.egg-info`, `*.swp`, `*.swo`, `*.tmp`, `*.temp`, `*.log`, `*.bak`, `~*`
+   *(Tüm işletim sistemlerinde varsayılan olarak büyük/küçük harf duyarsızdır; Python API'sinde `ExclusionFilter(..., case_sensitive=True)` ile isteğe bağlı açılabilir.)*
 4. **Sanal ortam yapı algılama** — `pyvenv.cfg`, `Scripts/activate`, `bin/activate`,
    `Scripts/python.exe`, `bin/python` veya `lib/python3` içeren dizinler adından bağımsız olarak
    Python sanal ortamı sayılır ve atlanır.
@@ -377,7 +400,7 @@ Her komut `--help` parametresini destekler (`smartbackup restore --help`, …).
 | `--hash` | | | kapalı | **50 MB'a kadar** olan dosyalar için SHA-256 tabanlı değişiklik algılama |
 | `--hash-all` | | | kapalı | Boyutundan bağımsız **tüm** dosyalar için SHA-256 (`--hash` içerir; daha yavaştır) |
 | `--version` | `-v` | | — | `smartbackup 0.9.0` yazdır ve çık |
-| `--help` | `-h` | | — | Yardım metnini göster ve çık |
+| `--help` | | | — | Yardım metnini göster ve çık |
 
 ### 4.2 Günlük tarifler
 
@@ -422,9 +445,10 @@ Kademelerin çalışma biçimi:
   dosyalar boyut/mtime karşılaştırmasına döner.
 - **`--hash-all`:** boyut fark etmeksizin her dosyanın özeti hesaplanır. İçerik bütünlüğü hızdan
   önemliyse (bit-rot algılama, `mtime` güncellemeyen ağ sürücüleri) kullanın.
-- **`--verify`:** yedeği bağımsız olarak yeniden okur ve `Missing:`, `Size mismatch:` ve
-  `Hash mismatch:` hatalarını raporlar. Çıkış kodu `0` = temiz, `1` = sorun bulundu. Özet kontrolü
-  yalnızca daha önce `--hash`/`--hash-all` ile özeti kaydedilmiş dosyalar için çalışır.
+- **`--verify`:** yedeği bağımsız olarak yeniden okur ve `Missing:`, `Size mismatch:`,
+  `Hash mismatch:` ve (dosya özetlenirken okunamazsa) `Error hashing` hatalarını raporlar.
+  Çıkış kodu `0` = temiz, `1` = sorun bulundu. Özet kontrolü yalnızca daha önce `--hash`/`--hash-all`
+  ile özeti kaydedilmiş dosyalar için çalışır.
 
 **Sıkıştırma**
 
@@ -851,6 +875,12 @@ ve macOS'ta servis günlüklerini (`logs/watcher.log`, `logs/watcher.err.log`) b
 }
 ```
 
+> Yukarıdaki tüm anahtarlar `smartbackup config set <key> <value>` ile ayarlanabilir (§4.6).
+> Kayıtlar geçici dosya üzerinden atomik olarak yazılır. `config.json` bozuk veya okunamaz
+> durumdaysa SmartBackup sessizce sıfırlamak yerine görünür bir uyarı yazdırır ve üzerine yazmadan
+> önce çakışmasız `config.json.corrupt.<timestamp>` yedeği oluşturur; geçersiz bekleme süresi
+> `300` varsayılanına döner.
+
 ### 7.3 Özel Hariç Tutma Kuralları Ekleme
 
 **CLI üzerinden:**
@@ -1011,8 +1041,8 @@ smartbackup daemon   install | status | uninstall | clear-state
 
 | Öğe | Yol |
 |---|---|
-| Yapılandırma (Windows) | `%APPDATA%\SmartBackup\config.json` |
-| Yapılandırma (macOS/Linux) | `~/.config/smartbackup/config.json` |
+| Yapılandırma (Windows) | `%APPDATA%\SmartBackup\config.json` (bozuk yedekler: `config.json.corrupt.<timestamp>`) |
+| Yapılandırma (macOS/Linux) | `~/.config/smartbackup/config.json` (bozuk yedekler: `config.json.corrupt.<timestamp>`) |
 | İzleyici bekleme durumu | `<config dir>/watcher_state.json` |
 | İzleyici servis günlükleri (macOS) | `~/.config/smartbackup/logs/watcher.log`, `watcher.err.log` |
 | Yedekleme manifesti | `<target>/Documents-Backup/<Device>/.smartbackup_manifest.json` (veya `.db`) |

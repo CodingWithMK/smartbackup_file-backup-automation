@@ -1,4 +1,4 @@
-<!-- Source: docs/USER_GUIDE.md | Version: 0.9.0 | Language: de (Deutsch) | Synced: 2026-11-25 -->
+<!-- Source: docs/USER_GUIDE.md | Version: 0.9.0 | Language: de (Deutsch) | Synced: 2026-12-04 -->
 
 # SmartBackup Benutzerhandbuch
 
@@ -39,6 +39,7 @@ virtuelle Umgebungen, Build-Ausgaben, Versionskontroll-Metadaten und Caches.
 | **Intelligentes Filtern** | Eine vierstufige Ausschluss-Engine (exakte Namen, Dateiendungen, Glob-Muster, Strukturerkennung virtueller Umgebungen) überspringt Gigabyte an regenerierbaren Artefakten, noch bevor sie kopiert werden. |
 | **Minimale Abhängigkeiten** | Zur Laufzeit werden nur [`rich`](https://github.com/Textualize/rich) und [`typer`](https://github.com/tiangolo/typer) benötigt. Komprimierung, Hashing, Manifeste und Wiederherstellung nutzen ausschließlich die Python-Standardbibliothek — keine externen Binärprogramme. |
 | **Manifestbasierte Änderungserkennung** | Ein JSON-Manifest (`.smartbackup_manifest.json`) oder SQLite-Manifest (`.smartbackup_manifest.db`) direkt *auf dem Backup-Laufwerk* speichert Größe, Änderungszeitpunkt (`mtime`) und optional den SHA-256-Hash jeder Datei, sodass spätere Läufe nur neue/geänderte Dateien kopieren und in der Quelle gelöschte Dateien entfernen. |
+| **Interaktive selektive Sicherung** | Mit `--select` wählst du gezielt einzelne Hauptordner über ein abhängigkeitsfreies Tastatur-TUI aus — nicht ausgewählte Ordner bleiben vor Löschung geschützt und der Verlauf wird protokolliert. |
 | **Geräte-Isolation per Hostname** | Jeder Rechner sichert in `Documents-Backup/<hostname>/`, sodass mehrere Computer sicher ein gemeinsames externes Laufwerk nutzen können, ohne sich gegenseitig zu überschreiben. |
 | **Plattformübergreifend, ohne Konfiguration** | Windows, macOS und Linux werden vollständig unterstützt — mit automatischer Erkennung des `Documents`-Ordners, externer Laufwerke sowie nativer Terminal-/OS-Integration. |
 
@@ -69,7 +70,27 @@ Alle Beispiele in diesem Handbuch verwenden den Befehl `smartbackup`. Ohne Insta
 jedes Beispiel identisch über `python main.py` (aus dem Repository-Wurzelverzeichnis) oder
 `python -m smartbackup`.
 
-### Option 1 — Direkt ausführen (ohne Installation)
+### Option 1 — Einzeilige Standalone-Installation (Kein Python erforderlich)
+
+Installiere die vorgefertigte eigenständige Binärdatei direkt aus den [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) auf einem frischen System — kein Python, `pip` oder `uv` nötig. Beide Installer prüfen die heruntergeladene Datei gegen `SHA256SUMS.txt`:
+
+**macOS & Linux (`curl`):**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | sh
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
+```
+
+Optionale Umgebungsvariablen:
+- `SMARTBACKUP_VERSION` — bestimmte Release-Version festlegen (z. B. `v0.9.0`); Standard ist `latest`.
+- `SMARTBACKUP_INSTALL_DIR` — Installationsverzeichnis anpassen (Standard: `~/.local/bin` unter macOS/Linux und `%LOCALAPPDATA%\Programs\SmartBackup` unter Windows).
+
+### Option 2 — Direkt aus dem Quellcode ausführen (ohne Installation)
 
 ```bash
 git clone https://github.com/CodingWithMK/smartbackup_file-backup-automation.git
@@ -80,7 +101,7 @@ python main.py            # Backups funktionieren ganz ohne Installationsschritt
 
 `main.py` fügt `src/` automatisch zu `sys.path` hinzu, sodass keine Installation erforderlich ist.
 
-### Option 2 — Installation mit pip
+### Option 3 — Installation mit pip
 
 ```bash
 git clone https://github.com/CodingWithMK/smartbackup_file-backup-automation.git
@@ -92,10 +113,10 @@ pip install .             # reguläre Installation → stellt den Befehl `smartb
 Editierbare (Entwicklungs-)Installation:
 
 ```bash
-pip install -e ".[dev]"   # -e = live-editierbar, [dev] installiert pytest, pytest-cov, ruff
+pip install -e ".[dev]"   # -e = live-editierbar, [dev] installiert pytest, pytest-cov, ruff, mypy
 ```
 
-### Option 3 — Installation mit uv (empfohlen für Entwickler)
+### Option 4 — Installation mit uv (empfohlen für Entwickler)
 
 ```bash
 git clone https://github.com/CodingWithMK/smartbackup_file-backup-automation.git
@@ -277,8 +298,10 @@ Jeder gescannte Eintrag durchläuft vier Stufen (erster Treffer gewinnt), vergli
 
 1. **Exakter Name** — z. B. `node_modules`, `.git`, `venv`, `__pycache__`, `dist`, …
 2. **Ausgeschlossene Dateiendung** — `.pyc .pyo .pyd .class .o .obj .exe .dll .so .dylib .log .tmp .temp`
-3. **Glob-Muster** — Einträge mit `*`/`?`: `*.egg-info`, `*.swp`, `*.swo`, `*.tmp`, `*.temp`,
-   `*.log`, `*.bak`, `~*`
+3. **Glob-Muster** — Einträge mit `*`/`?` werden sicher über `fnmatch.translate()` übersetzt
+   (Regex-Sonderzeichen wie `+`, `(`, `)`, `[`, `$` in Dateinamen verursachen keine Abstürze):
+   `*.egg-info`, `*.swp`, `*.swo`, `*.tmp`, `*.temp`, `*.log`, `*.bak`, `~*`
+   *(Standardmäßig plattformübergreifend Groß-/Kleinschreibung-unabhängig; in der Python-API optional per `ExclusionFilter(..., case_sensitive=True)`.)*
 4. **Strukturerkennung virtueller Umgebungen** — Verzeichnisse mit `pyvenv.cfg`, `Scripts/activate`,
    `bin/activate`, `Scripts/python.exe`, `bin/python` oder `lib/python3` werden unabhängig vom Namen
    als Python-venv übersprungen.
@@ -377,7 +400,7 @@ Jeder Befehl unterstützt `--help` (`smartbackup restore --help`, …).
 | `--hash` | | | aus | SHA-256-Änderungserkennung für Dateien **bis 50 MB** |
 | `--hash-all` | | | aus | SHA-256 für **alle** Dateien unabhängig von der Größe (impliziert `--hash`; langsamer) |
 | `--version` | `-v` | | — | `smartbackup 0.9.0` ausgeben und beenden |
-| `--help` | `-h` | | — | Hilfe anzeigen und beenden |
+| `--help` | | | — | Hilfe anzeigen und beenden |
 
 ### 4.2 Praxisbeispiele für den Alltag
 
@@ -421,8 +444,8 @@ So arbeiten die Stufen:
   späteren Läufen deckt ein Hash-Unterschied Änderungen selbst bei identischer Größe/`mtime` auf.
 - **`--hash-all`:** Jede Datei wird gehasht — ideal für Bit-Rot-Erkennung oder Netzlaufwerke mit
   unzuverlässiger `mtime`.
-- **`--verify`:** Liest das Backup unabhängig neu ein und meldet `Missing:`, `Size mismatch:` und
-  `Hash mismatch:`. Exit-Code `0` = fehlerfrei, `1` = Probleme gefunden.
+- **`--verify`:** Liest das Backup unabhängig neu ein und meldet `Missing:`, `Size mismatch:`,
+  `Hash mismatch:` sowie `Error hashing` (wenn eine Datei beim Hashen nicht lesbar ist). Exit-Code `0` = fehlerfrei, `1` = Probleme gefunden.
 
 **Komprimierung**
 
@@ -820,6 +843,12 @@ Beispiel-`config.json`:
 }
 ```
 
+> Alle obigen Schlüssel lassen sich über `smartbackup config set <key> <value>` setzen (§4.6).
+> Speichervorgänge schreiben atomar über eine temporäre Datei. Ist `config.json` beschädigt oder
+> unlesbar, gibt SmartBackup eine sichtbare Warnung aus und legt vor dem Überschreiben eine
+> kollisionssichere Sicherungskopie `config.json.corrupt.<timestamp>` an; ein ungültiger Cooldown
+> fällt auf `300` zurück.
+
 ### 7.3 Eigene Ausschlüsse hinzufügen
 
 **Über die CLI:**
@@ -976,8 +1005,8 @@ smartbackup daemon   install | status | uninstall | clear-state
 
 | Was | Pfad |
 |---|---|
-| Konfiguration (Windows) | `%APPDATA%\SmartBackup\config.json` |
-| Konfiguration (macOS/Linux) | `~/.config/smartbackup/config.json` |
+| Konfiguration (Windows) | `%APPDATA%\SmartBackup\config.json` (Defekt-Backups: `config.json.corrupt.<timestamp>`) |
+| Konfiguration (macOS/Linux) | `~/.config/smartbackup/config.json` (Defekt-Backups: `config.json.corrupt.<timestamp>`) |
 | Watcher-Debounce-Status | `<config dir>/watcher_state.json` |
 | Watcher-Daemon-Logs (macOS) | `~/.config/smartbackup/logs/watcher.log`, `watcher.err.log` |
 | Backup-Manifest | `<target>/Documents-Backup/<Device>/.smartbackup_manifest.json` (oder `.db`) |
