@@ -4,7 +4,7 @@
 critical bugs, operational safety gaps, logging/duplication issues, and structural debt
 identified in [`codebase-analysis.md`](codebase-analysis.md)
 
-Every item below was verified against the source as of v0.9.0 (Phases 0–2 landed on `feat/selective-folder-backup` at `62da911`; Phases 3–4 landed on `fix/quality-maintainability-hardening`).
+Every item below was verified against the source as of v0.9.0 (Phases 0–2 landed via `fix/critical-quality-hardening` at `62da911`; Phases 3–4 landed via `fix/quality-maintainability-hardening` at `880197f`; all phases are now merged into `main`).
 Original locations reflect `file:line` at v0.9.0 baseline. Companion documents:
 [`codebase-analysis.md`](codebase-analysis.md) §5 (findings & severity matrix) and
 [`ARCHITECTURE.md`](ARCHITECTURE.md) §10.3.
@@ -317,14 +317,14 @@ Small, independent improvements that can be batched or landed opportunistically:
 ## 7. Sequencing, effort & risk
 
 ```text
-Phase 0 (Q1, Q2)        S     🔴 critical correctness & integrity — ship in patch release (0.9.1)
-Phase 1 (Q3, Q4, Q5)    S–M   🟠 config safety, migration recovery, non-TTY resilience (0.9.2)
-Phase 2 (Q6, Q7, Q8)    S–M   🟠 unified logging, deduplication, cross-platform clarity (0.9.3)
-Phase 3 (Q9, Q10, Q11)  M–L   🟠 architectural decomposition before profiles/encryption (0.10.0)
-Phase 4 (Q12a–Q12e)     S–M   ⚪ polish, DeviceDetector tests, mypy in CI (1.0.0-rc.1)
+Phase 0 (Q1, Q2)        S     ✅ Complete — critical correctness & integrity
+Phase 1 (Q3, Q4, Q5)    S–M   ✅ Complete — config safety, migration recovery, non-TTY resilience
+Phase 2 (Q6, Q7, Q8)    S–M   ✅ Complete — unified logging, deduplication, cross-platform clarity
+Phase 3 (Q9, Q10, Q11)  M–L   ✅ Complete — architectural decomposition (engine, cli/, shared console)
+Phase 4 (Q12a–Q12e)     S–M   ✅ Complete — polish, monotonic durations, DeviceDetector tests, mypy in CI
 ```
 
-**Suggested milestones:** `0.9.1` = Phase 0 · `0.9.2` = Phase 1 · `0.9.3` = Phase 2 · `0.10.0` / `1.0.0-rc.1` = Phases 3–4.
+**Delivery status:** All phases (`Q1`–`Q12e`) were completed ahead of the v0.9.0 release and merged into `main`.
 
 ---
 

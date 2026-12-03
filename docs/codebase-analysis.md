@@ -146,7 +146,7 @@ graph TD
 | **Global zero-write dry-run** | `DryRunBackupEngine` gates copies, deletions, manifest writes, layout migrations, compression, and log files | `core/engine.py`, `tests/integration/test_dry_run_isolation.py` |
 | **Frozen-binary & UTF-8 runtime support** | Single-source `_version.py` + `platform/runtime.py` make scheduler/terminal/CLI work identically under Python and PyInstaller binaries | `platform/runtime.py`, `.github/workflows/release.yml` |
 | **Atomic write patterns** | JSON manifests, SQLite databases, archives, and restored files all write to temp files and atomically swap via `replace()` | `json_manifest.py`, `sqlite_manifest.py`, `compressor.py`, `restore.py` |
-| **4-layer test pyramid + 3-OS CI** | 456 tests across `unit/`, `integration/`, `e2e/`, `smoke/` with centralized autouse config isolation and live GitHub Actions verification | `tests/`, `.github/workflows/ci.yml` |
+| **4-layer test pyramid + 3-OS CI** | 564 tests across `unit/`, `integration/`, `e2e/`, `smoke/` with centralized autouse config isolation and live GitHub Actions verification (`ruff`, `mypy`, `pytest`) | `tests/`, `.github/workflows/ci.yml` |
 
 ### 2.4 Architectural Weaknesses
 
@@ -161,7 +161,7 @@ graph TD
 ```mermaid
 sequenceDiagram
     actor User
-    participant CLI as cli.py
+    participant CLI as cli/
     participant Selector as ui/selector.py
     participant Backup as backup.py
     participant Engine as core/engine.py
@@ -293,28 +293,28 @@ finally:
 
 ### 3.4 Testing Strategy
 
-The test suite has grown from **194 tests (16 flat files)** in v0.5.1 to **456 passing tests (34 files, 8,022 lines)** structured into 4 registered pytest layers:
+The test suite has grown from **194 tests (16 flat files)** in v0.5.1 to **564 passing tests (33 test files + `conftest.py`, 9,679 lines)** structured into 4 registered pytest layers:
 
 ```
 tests/
 ├── conftest.py          # Shared fixtures + autouse ConfigManager isolation (96 lines)
-├── unit/                # 20 files, 5,068 lines (scanner, detector, selector, JSON/SQLite manifest, runtime, watcher, terminal, scheduler, resolver, restore, etc.)
-├── integration/         # 8 files, 1,842 lines (engine, CLI backup/config/daemon/restore, dry-run isolation, SQLite migration, validation exit codes)
-├── e2e/                 # 3 files, 596 lines (autodetect E2E, exclusion wiring E2E, selective backup E2E)
-└── smoke/               # 1 file, 419 lines (isolated subprocess & SMARTBACKUP_BINARY smoke tests)
+├── unit/                # 21 files, 6,565 lines (scanner, detector, devices, docs_i18n, selector, JSON/SQLite manifest, runtime, watcher, terminal, scheduler, resolver, restore, etc.)
+├── integration/         # 8 files, 1,959 lines (engine, CLI backup/config/daemon/restore, dry-run isolation, SQLite migration, validation exit codes)
+├── e2e/                 # 3 files, 593 lines (autodetect E2E, exclusion wiring E2E, selective backup E2E)
+└── smoke/               # 1 file, 465 lines (isolated subprocess & SMARTBACKUP_BINARY smoke tests)
 ```
 
 **Testing strengths (major improvements since v0.5.1)**:
 - Windows Win32 drive-detection bitmask decoding & volume-label resolution are now covered by unit tests (`tests/unit/test_resolver.py`, `tests/unit/test_watcher.py`).
 - Cross-platform TUI (`termios` restoration, 50ms ESC disambiguation, Windows `msvcrt`, `cp1252` ASCII fallback, Rich markup injection) is deterministically unit-tested (`tests/unit/test_selector.py`).
 - Frozen-binary runtime helpers, CI/release workflow contracts, and `install.sh` / `install.ps1` syntax are tested (`tests/unit/test_runtime.py`).
+- Localized documentation link, heading-anchor, version, and CLI parity are verified (`tests/unit/test_docs_i18n.py`).
+- `DeviceDetector` discovery, space/label filtering, and write/unlink validation are covered by 12 unit tests (`tests/unit/test_devices.py`, `Q12d`).
 - Centralized autouse config isolation prevents tests from polluting developer configs.
-- Live GitHub Actions runs the full 456-test suite across `ubuntu-latest`, `macos-latest`, and `windows-latest`.
+- Live GitHub Actions runs `ruff`, `mypy src/smartbackup/`, and the full 564-test suite across `ubuntu-latest`, `macos-latest`, and `windows-latest`.
 
 **Remaining testing gaps**:
-- `DeviceDetector` coverage (`tests/unit/test_devices.py`, 33 lines) is still minimal compared to other platform modules.
 - No property-based / fuzz testing (e.g., `hypothesis`) for `ExclusionFilter` glob patterns or path edge cases.
-- No static type-checking step (`mypy` / `pyright`) in CI yet.
 
 ---
 
@@ -451,7 +451,7 @@ graph TD
     end
 
     subgraph "CLI & TUI Layer"
-        B["cli.py"] --> C["config.py"]
+        B["cli/"] --> C["config.py"]
         B --> D["backup.py"]
         B --> E["ui/logger.py"]
         B --> SEL["ui/selector.py"]
@@ -792,7 +792,7 @@ erDiagram
 | `src/smartbackup/ui/selector.py` | 433 | Zero-dependency interactive `--select` TUI | ✅ Shared `console`, POSIX/Windows/cp1252 & mypy-clean |
 | `.github/workflows/` (2 files) | 354 | 3-OS CI (`ci.yml`: ruff + mypy + pytest) & PyInstaller release (`release.yml`) | ✅ Verified across all 3 OSes |
 | `scripts/` (2 files) | 305 | `install.sh` & `install.ps1` blank-machine installers | ✅ Contract & syntax tested |
-| `tests/` (34 files, 4 layers) | 8,600+ | 564 passing tests (`unit`, `integration`, `e2e`, `smoke`) | ✅ Strong layered coverage |
+| `tests/` (33 test files + `conftest.py`, 4 layers) | 9,679 | 564 passing tests (`unit`, `integration`, `e2e`, `smoke`) | ✅ Strong layered coverage |
 
 ---
 
@@ -825,4 +825,4 @@ quadrantChart
 
 ---
 
-*Analysis updated on 2026-11-25. Based on commit history from v0.1.0 (2025-10-21) through v0.9.0 (2026-11-25).*
+*Analysis updated on 2026-12-04. Based on commit history from v0.1.0 (2025-10-21) through v0.9.0 quality hardening (`main` @ `880197f`).*

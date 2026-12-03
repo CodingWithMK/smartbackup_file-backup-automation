@@ -22,16 +22,16 @@
 
 ## 1. Executive Summary
 
-SmartBackup is a **cross-platform, incremental backup system for developers** that automatically filters out build artifacts (`node_modules`, `venv`, `__pycache__`, `.git`, etc.). It is written in **Python 3.9+** with a modular **src-layout** structure, **456 automated tests** organized into a 4-layer test pyramid (`unit`, `integration`, `e2e`, `smoke`), cross-platform CI/CD with PyInstaller standalone binaries, and depends only on **rich** and **typer** at runtime.
+SmartBackup is a **cross-platform, incremental backup system for developers** that automatically filters out build artifacts (`node_modules`, `venv`, `__pycache__`, `.git`, etc.). It is written in **Python 3.9+** with a modular **src-layout** structure, **564 automated tests** organized into a 4-layer test pyramid (`unit`, `integration`, `e2e`, `smoke`), cross-platform CI/CD (`ruff`, `mypy`, `pytest`) with PyInstaller standalone binaries, and depends only on **rich** and **typer** at runtime.
 
 **Core metrics:**
 
 | Metric | Value |
 |---|---|
-| Total source lines (Python) | 7,227 |
-| Test count | 456 (across 34 test files / 8,022 lines) |
+| Total source lines (Python) | 7,678 |
+| Test count | 564 (across 33 test files + `conftest.py` / 9,679 lines) |
 | Runtime dependencies | 2 (`rich>=13.0.0`, `typer>=0.9.0`) |
-| Modules/packages | 31 Python files across 6 packages (`smartbackup`, `core`, `manifest`, `platform`, `ui`, root modules) |
+| Modules/packages | 37 Python files across 6 packages (`smartbackup`, `cli`, `core`, `manifest`, `platform`, `ui`) |
 | Entry points | `main.py`, `python -m smartbackup`, `smartbackup` CLI, PyInstaller standalone binary |
 | Supported platforms | Windows, macOS, Linux (verified on `windows-latest`, `macos-latest`, `ubuntu-latest`) |
 
@@ -160,17 +160,20 @@ smartbackup_file-backup-automation/
 │           ├── colors.py             # Rich theme, shared Console, ANSI constants (49 lines)
 │           ├── logger.py             # BackupLogger (single-bar Rich progress, summary, log buffer) (289 lines)
 │           └── selector.py           # FolderSelector, FolderItem, KeyAction (--select TUI) (432 lines)
-├── tests/                            # 4-layer test suite (34 files, 456 tests, 8,022 lines)
+├── tests/                            # 4-layer test suite (33 test files + conftest.py, 564 tests, 9,679 lines)
 │   ├── conftest.py                   # Shared fixtures & autouse config isolation (96 lines)
-│   ├── unit/                         # 20 fast isolated module test files (5,068 lines)
-│   ├── integration/                  # 8 cross-module & in-process CLI test files (1,842 lines)
-│   ├── e2e/                          # 3 full virtualized workflow test files (596 lines)
-│   └── smoke/                        # 1 black-box subprocess/binary smoke suite (419 lines)
+│   ├── unit/                         # 21 fast isolated module test files (6,565 lines)
+│   ├── integration/                  # 8 cross-module & in-process CLI test files (1,959 lines)
+│   ├── e2e/                          # 3 full virtualized workflow test files (593 lines)
+│   └── smoke/                        # 1 black-box subprocess/binary smoke suite (465 lines)
 └── docs/
+    ├── ARCHITECTURE.md               # ← This file
     ├── CHANGELOG.md
+    ├── CONTRIBUTING.md
+    ├── PLAN_QUALITY_FIXES.md
     ├── USER_GUIDE.md
     ├── codebase-analysis.md
-    └── ARCHITECTURE.md               # ← This file
+    └── i18n/                         # Localized README & User Guide (de, tr)
 ```
 
 ---
@@ -388,7 +391,7 @@ classDiagram
 | Decision | Rationale | Trade-off |
 |---|---|---|
 | **src-layout** (`src/smartbackup/`) | Clean separation between source and project root; prevents accidental imports | Requires `pythonpath` config in pytest |
-| **Single-source `_version.py`** | Avoids drift across `__init__.py`, `cli.py`, `backup.py`, and frozen binaries | Requires parity check with `pyproject.toml` (enforced in `release.yml`) |
+| **Single-source `_version.py`** | Avoids drift across `__init__.py`, `cli/`, `backup.py`, and frozen binaries | Requires parity check with `pyproject.toml` (enforced in `release.yml`) |
 | **Manifest Factory & Dual Backends (JSON + SQLite)** | JSON stays human-readable for small/medium backups; SQLite scales cleanly to 100K+ files with atomic temp-DB replacement and a dedicated `selective_backups` table | Extra migration logic when switching formats |
 | **Zero-dependency TUI (`ui/selector.py`)** | Keeps runtime deps strictly at `rich` + `typer` using `msvcrt` (Windows) and `termios`/`tty`/`select` (POSIX) | Requires careful terminal state cleanup (`try...finally`) and cp1252 glyph fallback |
 | **Root-relative paths for `--select`** | Keeping `source_path` at the root and scoping traversal via `include_folders` guarantees seamless compatibility with full backups and `RestoreEngine` | Requires `scoped_folders` guards in `ManifestManager.diff()` and `ChangeDetector.detect_changes()` |
@@ -626,23 +629,23 @@ Automatically detects legacy flat `Documents-Backup/` directories, stages items 
 | **Core Backup** | Incremental backup | `smartbackup` (default) | `core/engine.py` |
 | | Interactive selective folders | `--select` | `ui/selector.py`, `core/scanner.py`, `manifest/base.py`, `core/detector.py` |
 | | Zero-write simulation | `--dry-run` (incl. `--select --dry-run`) | `core/engine.py` (`DryRunBackupEngine`) |
-| | Smart exclusions + persistence | `--exclude PATTERN`, `config exclude/unexclude` | `core/scanner.py`, `config.py`, `cli.py` |
+| | Smart exclusions + persistence | `--exclude PATTERN`, `config exclude/unexclude` | `core/scanner.py`, `config.py`, `cli/config.py` |
 | | Multithreaded copy | automatic (`min(8, cpu_count)`) | `core/engine.py` |
 | | Per-device subfolders & migration | `--device-name`, `--list-devices` | `core/engine.py`, `platform/identity.py` |
 | **Manifests** | JSON & SQLite backends | `--manifest-format [json\|sqlite]`, `--no-manifest` | `manifest/factory.py`, `json_manifest.py`, `sqlite_manifest.py` |
-| | Inspection & audit history | `--show-manifest`, `--verify` | `cli.py`, `manifest/base.py` |
+| | Inspection & audit history | `--show-manifest`, `--verify` | `cli/backup.py`, `manifest/base.py` |
 | | Seamless format migration | automatic on format change | `core/engine.py` |
-| **Restore** | Full / pattern restore | `smartbackup restore -s ... [-p ...]` | `core/restore.py`, `cli.py` |
+| **Restore** | Full / pattern restore | `smartbackup restore -s ... [-p ...]` | `core/restore.py`, `cli/restore.py` |
 | | 4 conflict strategies | `--conflict [skip\|overwrite\|newer\|rename]`, `--overwrite` | `core/restore.py` |
-| | Inspection & preview | `--list`, `--manifest-info`, `--dry-run` | `core/restore.py`, `cli.py` |
+| | Inspection & preview | `--list`, `--manifest-info`, `--dry-run` | `core/restore.py`, `cli/restore.py` |
 | **Integrity** | Tiered SHA-256 hashing | `--hash` (≤50MB), `--hash-all` | `core/scanner.py`, `manifest/base.py` |
-| **Compression** | Atomic ZIP / TAR.GZ | `--compress`, `smartbackup compress` | `core/compressor.py`, `cli.py` |
-| **Automation** | USB mount watcher | `smartbackup watch [--interval] [--cooldown] [--once]` | `platform/watcher.py`, `platform/terminal.py` |
-| | OS background daemon | `smartbackup daemon [install\|uninstall\|status\|clear-state]` | `platform/scheduler.py`, `platform/watcher.py` |
-| | Interactive drive prompt | `--prompt` | `cli.py` |
-| | Schedule recipes | `smartbackup schedule [--hours N]` | `platform/scheduler.py` |
+| **Compression** | Atomic ZIP / TAR.GZ | `--compress`, `smartbackup compress` | `core/compressor.py`, `cli/compress.py` |
+| **Automation** | USB mount watcher | `smartbackup watch [--interval] [--cooldown]` | `platform/watcher.py`, `platform/terminal.py`, `cli/daemon.py` |
+| | OS background daemon | `smartbackup daemon [install\|uninstall\|status\|clear-state]` | `platform/scheduler.py`, `platform/watcher.py`, `cli/daemon.py` |
+| | Interactive drive prompt | `--prompt` | `cli/backup.py` |
+| | Schedule recipes | `smartbackup schedule [--hours N]` | `platform/scheduler.py`, `cli/daemon.py` |
 | | Desktop notifications | `--notify` | `handlers.py` |
-| **Config & Ops** | Config CLI | `smartbackup config [list\|get\|set\|unset\|exclude\|unexclude]` | `config.py`, `cli.py` |
+| **Config & Ops** | Config CLI | `smartbackup config [list\|get\|set\|unset\|exclude\|unexclude]` | `config.py`, `cli/config.py` |
 | | Standalone binaries | `install.sh`, `install.ps1`, GitHub Releases | `platform/runtime.py`, `.github/workflows/release.yml`, `scripts/` |
 
 ### 5.2 Data Model Reference
@@ -789,7 +792,7 @@ erDiagram
 ```mermaid
 sequenceDiagram
     actor User
-    participant CLI as cli.py
+    participant CLI as cli/
     participant TUI as ui/selector.py
     participant SB as backup.py
     participant Engine as core/engine.py
@@ -1028,33 +1031,34 @@ flowchart LR
 
 ## 8. Testing & Quality
 
-### 8.1 4-Layer Test Suite Overview (456 Tests / 34 Files / 8,022 Lines)
+### 8.1 4-Layer Test Suite Overview (564 Tests / 33 Test Files + `conftest.py` / 9,679 Lines)
 
 ```
 tests/
 ├── conftest.py                                # Shared fixtures + autouse ConfigManager isolation
-├── unit/                                      # 20 files (5,068 lines) — fast isolated unit tests
+├── unit/                                      # 21 files (6,565 lines) — fast isolated unit tests
 │   ├── test_compressor.py                     # ZIP/TAR.GZ compression & atomic writes
-│   ├── test_config.py                         # ConfigManager & BackupConfig
+│   ├── test_config.py                         # ConfigManager, corrupt-config backups & atomic saves
 │   ├── test_detector.py                       # ChangeDetector & scoped immunity
-│   ├── test_devices.py                        # DeviceDetector
-│   ├── test_engine_unit.py                    # Engine collisions, migration, validation
-│   ├── test_handlers.py                       # FallbackHandler & desktop notifications
+│   ├── test_devices.py                        # DeviceDetector discovery, space/label filtering, validation
+│   ├── test_docs_i18n.py                      # Localized README & User Guide link/anchor/CLI parity
+│   ├── test_engine_unit.py                    # Engine collisions, migration rollback, validation
+│   ├── test_handlers.py                       # FallbackHandler, EOFError handling & desktop notifications
 │   ├── test_identity.py                       # Hostname sanitization
-│   ├── test_logger.py                         # BackupLogger & single-bar progress
-│   ├── test_manifest_json.py                  # JSON manifest, scoped diff, selective records
+│   ├── test_logger.py                         # BackupLogger, shared console & single-bar progress
+│   ├── test_manifest_json.py                  # JSON manifest, scoped diff, verify hash errors, selective records
 │   ├── test_manifest_sqlite.py                # SQLite manifest, selective_backups table, legacy DB load
-│   ├── test_models.py                         # Dataclasses & SelectionMetadata
+│   ├── test_models.py                         # Dataclasses, monotonic duration_seconds & SelectionMetadata
 │   ├── test_package.py                        # Public exports, version parity, CLI registration
 │   ├── test_resolver.py                       # PathResolver & Windows bitmask decoding
-│   ├── test_restore.py                        # RestoreEngine & all 4 conflict modes
+│   ├── test_restore.py                        # RestoreEngine, all 4 conflict modes & monotonic duration
 │   ├── test_runtime.py                        # Frozen binary helpers, workflows, install scripts
-│   ├── test_scanner.py                        # ExclusionFilter, FileScanner, include_folders
+│   ├── test_scanner.py                        # ExclusionFilter (fnmatch.translate), FileScanner, include_folders
 │   ├── test_scheduler.py                      # Schedule recipes & OS daemon install/status
 │   ├── test_selector.py                       # FolderSelector TUI, POSIX termios, Windows msvcrt, cp1252
 │   ├── test_terminal.py                       # TerminalSpawner (Windows/macOS/Linux/headless)
 │   └── test_watcher.py                        # DriveMatcher, DebounceLock, DeviceWatcher
-├── integration/                               # 8 files (1,842 lines) — cross-module & CLI
+├── integration/                               # 8 files (1,959 lines) — cross-module & CLI
 │   ├── test_backup_engine.py                  # Full BackupEngine & compression integration
 │   ├── test_cli_backup.py                     # Backup CLI flags, --select TTY/cancel/display
 │   ├── test_cli_config.py                     # `config` subcommand roundtrips
@@ -1063,11 +1067,11 @@ tests/
 │   ├── test_dry_run_isolation.py              # Mutation gates & zero-write dry-run invariants
 │   ├── test_sqlite_manifest_integration.py    # SQLite engine & JSON <-> SQLite migration
 │   └── test_validation_exit.py                # Path validation exit-code contract
-├── e2e/                                       # 3 files (596 lines) — full virtualized workflows
+├── e2e/                                       # 3 files (593 lines) — full virtualized workflows
 │   ├── test_autodetect_e2e.py                 # Mount detection -> debounce -> prompt -> sync
 │   ├── test_exclusion_wiring_e2e.py           # CLI --exclude persistence across runs
 │   └── test_select_backup_e2e.py              # Full -> selective lifecycle, SQLite/JSON/no-manifest, restore
-└── smoke/                                     # 1 file (419 lines) — black-box subprocess/binary
+└── smoke/                                     # 1 file (465 lines) — black-box subprocess/binary
     └── test_sandbox_smoke.py                  # Isolated subprocess & SMARTBACKUP_BINARY smoke suite
 ```
 
@@ -1078,13 +1082,14 @@ tests/
 ### 8.3 Test Commands
 
 ```bash
-pytest                    # Run all 456 tests across all 4 layers
+pytest                    # Run all 564 tests across all 4 layers
 pytest -m unit            # Fast isolated unit tests only
 pytest -m integration     # Cross-module & in-process CLI tests
 pytest -m e2e             # Full end-to-end virtualized workflows
 pytest -m smoke           # Black-box subprocess smoke tests (supports SMARTBACKUP_BINARY)
 pytest --cov=smartbackup  # With coverage report
 ruff check src/ tests/    # Lint checks
+mypy src/smartbackup/     # Static type checks
 ```
 
 ### 8.4 Quality Tool & CI Configuration

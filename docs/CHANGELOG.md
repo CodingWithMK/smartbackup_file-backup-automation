@@ -31,6 +31,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `Backup Mode` / `Selected Folders` rows in `BackupLogger.summary()` and a
       `Selective Backup History (--select)` Rich table in `--show-manifest`.
   - Enforces fail-fast exit code `1` when `--select` is invoked in a non-TTY environment.
+- **Cross-Platform CI, Standalone Binaries & One-Line Installers**:
+  - Added `.github/workflows/ci.yml` running `ruff check`, `mypy src/smartbackup/`, `pytest -v`,
+    and non-`PYTHONUTF8` CLI smoke tests across `ubuntu-latest`, `macos-latest`, and `windows-latest`.
+  - Added tag-driven `.github/workflows/release.yml` (`v*` tags / `workflow_dispatch`) verifying
+    version parity (`pyproject.toml`, `smartbackup.__version__`, `smartbackup.cli.__version__`),
+    building PyInstaller standalone single-file binaries for Linux (`x86_64`), macOS (`arm64`),
+    and Windows (`x86_64`), smoke-testing each binary in an isolated sandbox, and publishing
+    `SHA256SUMS.txt` alongside the installers to GitHub Releases.
+  - Added blank-machine one-line installers (`scripts/install.sh` for macOS/Linux via `curl` and
+    `scripts/install.ps1` for Windows via PowerShell) with `SHA256SUMS.txt` verification and
+    `SMARTBACKUP_VERSION` / `SMARTBACKUP_INSTALL_DIR` environment variable support.
+  - Added `smartbackup.platform.runtime` (`is_frozen_binary()`, `build_cli_command()`,
+    `ensure_utf8_console()`) and single-source `smartbackup._version` so daemon/terminal
+    invocations and Windows console UTF-8 output work identically in Python and frozen binaries.
+- **Documentation & Multi-Language Localization**:
+  - Added Turkish and German translations of `README.md` and `docs/USER_GUIDE.md` under
+    `docs/i18n/` (`README.tr.md`, `README.de.md`, `USER_GUIDE.tr.md`, `USER_GUIDE.de.md`)
+    with automated link, heading-anchor, version, and CLI parity tests (`tests/unit/test_docs_i18n.py`).
+  - Added comprehensive technical documentation in `docs/ARCHITECTURE.md` and
+    `docs/codebase-analysis.md`.
 
 ### Changed
 - **Global zero-write `--dry-run` isolation**:
@@ -39,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Shared device-target resolution (`Q7`)**:
   - Extracted `resolve_device_target()` in `smartbackup.manifest.factory` (checking
     `candidate.is_dir()` to avoid regular-file name collisions) and reused it across
-    `cli.py` and `RestoreEngine`.
+    `cli/` (`cli/backup.py`) and `RestoreEngine`.
 - **Optional case-sensitive `ExclusionFilter` mode (`Q8`)**:
   - Added opt-in `case_sensitive: bool = False` parameter to `ExclusionFilter` while
     preserving the cross-platform case-insensitive default across Windows, macOS, and Linux.
