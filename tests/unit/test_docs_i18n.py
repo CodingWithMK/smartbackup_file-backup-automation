@@ -32,6 +32,8 @@ ALL_LOCALIZED_DOCS = [("readme", lang, path) for lang, path in README_FILES.item
 
 _MD_LINK_RE = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)")
 _HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*$", re.MULTILINE)
+# Public docs track the target stable release (e.g. "0.9.0") rather than temporary RC suffixes.
+DOCS_RELEASE_VERSION = re.sub(r"(?:a|b|rc)\d+$", "", __version__)
 
 
 def _github_heading_slug(heading: str) -> str:
@@ -123,8 +125,15 @@ class TestDocsLocalization:
     def test_readme_version_cli_and_user_guide_link_parity(self, lang: str) -> None:
         content = README_FILES[lang].read_text(encoding="utf-8")
 
-        assert f"smartbackup {__version__}" in content
-        assert f"v{__version__}" in content
+        assert f"smartbackup {DOCS_RELEASE_VERSION}" in content
+        assert f"v{DOCS_RELEASE_VERSION}" in content
+
+        disclaimer_heading = {
+            "en": "## ⚠️ Disclaimer",
+            "tr": "## ⚠️ Sorumluluk Reddi",
+            "de": "## ⚠️ Haftungsausschluss",
+        }[lang]
+        assert disclaimer_heading in content
 
         expected_guide = {
             "en": "docs/USER_GUIDE.md",
@@ -156,7 +165,7 @@ class TestDocsLocalization:
     def test_user_guide_version_and_cli_section_parity(self, lang: str) -> None:
         content = USER_GUIDE_FILES[lang].read_text(encoding="utf-8")
 
-        assert f"smartbackup {__version__}" in content
+        assert f"smartbackup {DOCS_RELEASE_VERSION}" in content
 
         required_tokens = [
             "smartbackup --select",

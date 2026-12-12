@@ -16,7 +16,8 @@ Automatically backup your important files while skipping `node_modules`, virtual
 [Features](#-features) •
 [Quick Start](#-quick-start) •
 [📖 User Guide](docs/USER_GUIDE.md) •
-[Contributing](#-contributing)
+[Contributing](#-contributing) •
+[Disclaimer](#-disclaimer)
 
 </div>
 
@@ -87,7 +88,7 @@ irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-autom
 
 ```bash
 # macOS / Linux
-SMARTBACKUP_VERSION=v0.9.0 curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | SMARTBACKUP_VERSION=v0.9.0 sh
 ```
 
 ```powershell
@@ -198,6 +199,16 @@ Contributions are welcome! Here's how:
 7. Open a Pull Request
 
 See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for details and [CHANGELOG.md](docs/CHANGELOG.md) for release history.
+
+---
+
+## ⚠️ Disclaimer
+
+SmartBackup is provided **"AS IS"**, without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, data integrity, or non-infringement.
+
+- **End-User Responsibility:** All responsibility for configuring, running, and using this software belongs solely to the end-user — not to the developer, contributors, or any entity behind the project.
+- **No Liability or Support Service:** In no event shall the developer, contributors, or any affiliated entity be held liable for any harm, data loss, file corruption, or direct, indirect, incidental, special, or consequential damages arising from the use of or inability to use this software. No warranty, maintenance, recovery, or support service is offered in any case of harm while using SmartBackup.
+- **Verify Your Backups:** Always test backup and restore operations (for example with `--dry-run` and `--verify`) and maintain independent backups of critical files.
 
 ---
 
