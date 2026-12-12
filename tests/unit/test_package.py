@@ -2,6 +2,9 @@
 Unit tests for package metadata, public exports, SmartBackup init, and CLI command surface.
 """
 
+import re
+from pathlib import Path
+
 import typer.main
 
 from smartbackup import (
@@ -36,12 +39,20 @@ class TestVersion:
     """Test version information."""
 
     def test_version_exists_and_matches_cli(self):
-        """Package and CLI versions should be defined, semver-formatted, and consistent."""
+        """Package, CLI, and pyproject.toml versions should be PEP 440 formatted and consistent."""
         assert __version__ is not None
         assert isinstance(__version__, str)
-        assert len(__version__.split(".")) >= 2
-        assert __version__ == "0.9.0"
+        assert re.fullmatch(r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?", __version__) is not None
         assert cli_version == __version__
+
+        pyproject_path = Path(__file__).resolve().parents[2] / "pyproject.toml"
+        match = re.search(
+            r'^version\s*=\s*"([^"]+)"',
+            pyproject_path.read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+        assert match is not None
+        assert match.group(1) == __version__
 
 
 class TestImports:

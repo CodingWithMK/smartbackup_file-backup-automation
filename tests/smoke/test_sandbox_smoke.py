@@ -22,6 +22,8 @@ from pathlib import Path
 
 import pytest
 
+from smartbackup._version import __version__
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ENTRY_POINT = REPO_ROOT / "main.py"
 BINARY_OVERRIDE = os.environ.get("SMARTBACKUP_BINARY")
@@ -105,7 +107,7 @@ class TestCliSurfaceSmoke:
 
         version = _cli(["--version"], env)
         _assert_ok(version)
-        assert "0.9.0" in version.stdout
+        assert f"smartbackup {__version__}" in version.stdout
 
         help_out = _cli(["--help"], env)
         _assert_ok(help_out)

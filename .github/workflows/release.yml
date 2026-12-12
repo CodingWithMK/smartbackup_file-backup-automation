@@ -33,11 +33,39 @@ jobs:
           fi
 
           if [[ "$TAG" != v* ]]; then
-            echo "Error: Release tag '$TAG' must start with 'v' (e.g. v0.9.0)." >&2
+            echo "Error: Release tag '$TAG' must start with 'v' (e.g. v0.9.0 or v0.9.0-rc.1)." >&2
             exit 1
           fi
 
-          VERSION="${TAG#v}"
+          RAW_VERSION="${TAG#v}"
+          PEP440_VERSION="$(TAG="$TAG" python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          tag = os.environ["TAG"]
+          raw = tag[1:]
+          match = re.fullmatch(
+              r"(\d+\.\d+\.\d+)(?:-(alpha|a|beta|b|rc)\.?(\d+))?",
+              raw,
+          )
+          if not match:
+              print(
+                  f"Error: Unsupported release tag format {tag!r}. "
+                  "Expected vX.Y.Z or vX.Y.Z-(alpha|beta|rc).N.",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          base, pre_kind, pre_num = match.groups()
+          if pre_kind is None:
+              print(base)
+          else:
+              pre_map = {"alpha": "a", "a": "a", "beta": "b", "b": "b", "rc": "rc"}
+              print(f"{base}{pre_map[pre_kind]}{pre_num}")
+          PY
+          )"
+
           if [[ "$TAG" == *-* ]]; then
             PRERELEASE="true"
           else
@@ -45,8 +73,10 @@ jobs:
           fi
 
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version=$PEP440_VERSION" >> "$GITHUB_OUTPUT"
+          echo "raw_version=$RAW_VERSION" >> "$GITHUB_OUTPUT"
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Resolved release metadata: tag=$TAG raw_version=$RAW_VERSION pep440_version=$PEP440_VERSION prerelease=$PRERELEASE"
 
       - name: Checkout release tag
         uses: actions/checkout@v4
@@ -66,6 +96,7 @@ jobs:
 
       - name: Verify tag version matches pyproject.toml and package __version__
         env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
           EXPECTED_VERSION: ${{ steps.meta.outputs.version }}
         run: |
           python - <<'PY'
@@ -77,6 +108,7 @@ jobs:
           import smartbackup
           from smartbackup import cli
 
+          release_tag = os.environ["RELEASE_TAG"]
           expected = os.environ["EXPECTED_VERSION"]
           pyproject = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
           toml_version = pyproject["project"]["version"]
@@ -93,12 +125,13 @@ jobs:
 
           if mismatches:
               print(
-                  f"Version mismatch for tag v{expected}: " + ", ".join(mismatches),
+                  f"Version mismatch for tag {release_tag} (expected PEP 440 {expected!r}): "
+                  + ", ".join(mismatches),
                   file=sys.stderr,
               )
               sys.exit(1)
 
-          print(f"Verified version parity: {expected}")
+          print(f"Verified version parity for {release_tag}: {expected}")
           PY
 
       - name: Run Ruff lint checks

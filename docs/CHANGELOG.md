@@ -5,9 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.0] - 2026-12-04
+## [0.9.0-rc.1] - 2026-12-12
+
+> Pre-release candidate (`0.9.0rc1`) for `v0.9.0` — first standalone cross-platform binary release on GitHub Releases.
 
 ### Added
+- **Pre-Release Packaging, Installer Verification & Legal Disclaimer**:
+  - Normalized SemVer pre-release Git tags (`vX.Y.Z-rc.N`, `-alpha.N`, `-beta.N`) to PEP 440
+    (`X.Y.ZrcN`, `aN`, `bN`) in `.github/workflows/release.yml` across both `verify` version
+    parity checks and `build-binaries` smoke tests, with automatic GitHub `prerelease: true`
+    tagging.
+  - Enabled `chore/**` push triggers in `.github/workflows/ci.yml` for short-lived release
+    preparation branches.
+  - Added explicit SHA-256 verification confirmation messages (and missing-checksum warning
+    parity in `scripts/install.sh`) to both standalone installers.
+  - Added an end-user responsibility, no-warranty, and no-support **Disclaimer** section across
+    `README.md`, `docs/i18n/README.tr.md`, and `docs/i18n/README.de.md`, and fixed the pinned
+    POSIX `SMARTBACKUP_VERSION` one-liner syntax.
 - **Interactive Selective Folder Backup (`--select`)**:
   - Added zero-dependency keyboard-driven TUI (`smartbackup.ui.selector.FolderSelector`) using
     `rich` + Python stdlib (`msvcrt` on Windows; `termios` + `tty` + `select` on POSIX with

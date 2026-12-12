@@ -18,7 +18,8 @@
 [Özellikler](#-özellikler) •
 [Hızlı Başlangıç](#-hızlı-başlangıç) •
 [📖 Kullanıcı Kılavuzu](USER_GUIDE.tr.md) •
-[Katkıda Bulunma](#-katkıda-bulunma)
+[Katkıda Bulunma](#-katkıda-bulunma) •
+[Sorumluluk Reddi](#-sorumluluk-reddi)
 
 </div>
 
@@ -89,7 +90,7 @@ irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-autom
 
 ```bash
 # macOS / Linux
-SMARTBACKUP_VERSION=v0.9.0 curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | SMARTBACKUP_VERSION=v0.9.0 sh
 ```
 
 ```powershell
@@ -200,6 +201,16 @@ Katkılarınız memnuniyetle karşılanır! Başlamak için:
 7. Bir Pull Request açın
 
 Ayrıntılar için [CONTRIBUTING.md (İngilizce)](../CONTRIBUTING.md) ve sürüm geçmişi için [CHANGELOG.md (İngilizce)](../CHANGELOG.md) dosyalarına göz atın.
+
+---
+
+## ⚠️ Sorumluluk Reddi
+
+SmartBackup, satılabilirlik, belirli bir amaca uygunluk, veri bütünlüğü veya ihlal etmeme garantileri dahil ancak bunlarla sınırlı olmamak üzere açık veya zımni hiçbir garanti verilmeksizin **"OLDUĞU GİBİ"** sunulmaktadır.
+
+- **Son Kullanıcı Sorumluluğu:** Bu yazılımın yapılandırılması, çalıştırılması ve kullanılmasına ilişkin tüm sorumluluk yalnızca son kullanıcıya aittir; geliştiriciye, katkıda bulunanlara veya projenin arkasındaki herhangi bir kuruluşa ait değildir.
+- **Sorumluluk ve Destek Hizmeti Yoktur:** Geliştirici, katkıda bulunanlar veya ilgili herhangi bir kuruluş; bu yazılımın kullanımından veya kullanılamamasından doğabilecek herhangi bir zarar, veri kaybı, dosya bozulması ya da doğrudan, dolaylı, arızi, özel veya sonuçsal zararlardan hiçbir koşulda sorumlu tutulamaz. SmartBackup kullanımı sırasında meydana gelebilecek herhangi bir zarar durumunda hiçbir garanti, bakım, kurtarma veya destek hizmeti sunulmamaktadır.
+- **Yedeklerinizi Doğrulayın:** Yedekleme ve geri yükleme işlemlerini her zaman test edin (örneğin `--dry-run` ve `--verify` ile) ve kritik dosyalarınızın bağımsız kopyalarını saklayın.
 
 ---
 

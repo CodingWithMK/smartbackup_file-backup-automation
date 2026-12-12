@@ -82,6 +82,7 @@ verify_checksum() {
     if [ "$actual" != "$expected" ]; then
         fail "SHA-256 checksum mismatch for $asset_name (expected $expected, got $actual)."
     fi
+    printf 'Verified SHA-256 checksum for %s\n' "$asset_name"
 }
 
 main() {
@@ -119,6 +120,8 @@ main() {
 
     if download_file "$sums_url" "$tmp_sums" 2>/dev/null; then
         verify_checksum "$tmp_bin" "$asset" "$tmp_sums"
+    else
+        printf 'Warning: Could not download SHA256SUMS.txt; skipping checksum check.\n' >&2
     fi
 
     mkdir -p "$INSTALL_DIR"

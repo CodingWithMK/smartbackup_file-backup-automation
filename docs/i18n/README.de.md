@@ -18,7 +18,8 @@ Sichere deine wichtigen Dateien automatisch und überspringe dabei `node_modules
 [Funktionen](#-funktionen) •
 [Schnellstart](#-schnellstart) •
 [📖 Benutzerhandbuch](USER_GUIDE.de.md) •
-[Mitwirken](#-mitwirken)
+[Mitwirken](#-mitwirken) •
+[Haftungsausschluss](#-haftungsausschluss)
 
 </div>
 
@@ -89,7 +90,7 @@ irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-autom
 
 ```bash
 # macOS / Linux
-SMARTBACKUP_VERSION=v0.9.0 curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | SMARTBACKUP_VERSION=v0.9.0 sh
 ```
 
 ```powershell
@@ -201,6 +202,16 @@ Beiträge sind jederzeit willkommen! So geht's:
 7. Einen Pull Request öffnen
 
 Weitere Details findest du in [CONTRIBUTING.md (Englisch)](../CONTRIBUTING.md) und die Versionshistorie in [CHANGELOG.md (Englisch)](../CHANGELOG.md).
+
+---
+
+## ⚠️ Haftungsausschluss
+
+SmartBackup wird **„WIE BESEHEN“ („AS IS“)** ohne jegliche ausdrückliche oder stillschweigende Gewährleistung bereitgestellt, einschließlich, aber nicht beschränkt auf Garantien der Marktgängigkeit, Eignung für einen bestimmten Zweck, Datenintegrität oder Nichtverletzung von Rechten Dritter.
+
+- **Verantwortung des Endnutzers:** Die vollständige Verantwortung für Konfiguration, Ausführung und Nutzung dieser Software liegt ausschließlich beim Endnutzer — nicht beim Entwickler, den Mitwirkenden oder einer hinter dem Projekt stehenden Organisation.
+- **Keine Haftung und kein Support-Service:** In keinem Fall haften der Entwickler, Mitwirkende oder verbundene Stellen für Schäden, Datenverlust, Dateibeschädigungen oder direkte, indirekte, zufällige, besondere oder Folgeschäden, die aus der Nutzung oder Unmöglichkeit der Nutzung dieser Software entstehen. Bei Schäden während der Nutzung von SmartBackup werden weder Gewährleistung noch Wartungs-, Wiederherstellungs- oder Support-Leistungen angeboten.
+- **Backups überprüfen:** Teste Backup- und Wiederherstellungsvorgänge stets (z. B. mit `--dry-run` und `--verify`) und bewahre unabhängige Kopien kritischer Daten auf.
 
 ---
 
