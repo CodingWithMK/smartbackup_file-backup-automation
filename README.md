@@ -80,7 +80,7 @@ curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backu
 
 **Windows (PowerShell):**
 ```powershell
-irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
+$env:SMARTBACKUP_VERSION="v0.9.0-rc.1"; irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
 ```
 
 <details>
@@ -93,7 +93,7 @@ curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backu
 
 ```powershell
 # Windows (PowerShell)
-$env:SMARTBACKUP_VERSION = "v0.9.0"; irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
+$env:SMARTBACKUP_VERSION="v0.9.0-rc.1"; irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
 ```
 
 </details>

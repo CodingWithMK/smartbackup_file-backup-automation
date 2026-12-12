@@ -1,7 +1,7 @@
 # SmartBackup standalone installer for Windows (no Python/pip/uv required).
 #
 # Usage:
-#   irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
+#   $env:SMARTBACKUP_VERSION="v0.9.0-rc.1"; irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
 #
 # Optional environment variables:
 #   $env:SMARTBACKUP_VERSION      Release tag to install (e.g. v0.9.0); defaults to latest.
