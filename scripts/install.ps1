@@ -75,6 +75,7 @@ function Verify-Checksum {
     if ($actualHash -ne $expectedHash) {
         throw "SHA-256 checksum mismatch for $ExpectedAsset (expected $expectedHash, got $actualHash)."
     }
+    Write-Host "Verified SHA-256 checksum for $ExpectedAsset."
 }
 
 function Add-ToUserPath {

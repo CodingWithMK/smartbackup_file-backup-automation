@@ -4,9 +4,12 @@ Windows UTF-8 console reconfiguration, installer scripts, and release workflows.
 """
 
 import io
+import os
 import platform
+import re
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -163,11 +166,68 @@ class TestReleaseArtifactsAndInstallers:
             assert "macos-latest" in content
             assert "windows-latest" in content
 
+        assert '"chore/**"' in ci_yml
         assert "PyInstaller" in release_yml
         assert "SHA256SUMS.txt" in release_yml
         assert "workflow_dispatch" in release_yml
         assert "scripts/install.sh" in release_yml
         assert "scripts/install.ps1" in release_yml
+        assert "PEP440_VERSION" in release_yml
+        assert "prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}" in release_yml
+
+    @pytest.mark.parametrize(
+        ("tag", "expected"),
+        [
+            ("v0.9.0", "0.9.0"),
+            ("v0.9.0-rc.1", "0.9.0rc1"),
+            ("v0.9.0-rc1", "0.9.0rc1"),
+            ("v1.0.0-alpha.2", "1.0.0a2"),
+            ("v1.0.0-beta.3", "1.0.0b3"),
+        ],
+    )
+    def test_release_yml_pep440_tag_normalization(self, tag: str, expected: str):
+        release_yml = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(
+            encoding="utf-8"
+        )
+        match = re.search(
+            r"PEP440_VERSION=\"\$\(TAG=\"\$TAG\" python3 - <<'PY'\n(.*?)\n\s*PY\n",
+            release_yml,
+            re.DOTALL,
+        )
+        assert match is not None, "PEP440 normalization snippet not found in release.yml"
+        snippet = textwrap.dedent(match.group(1))
+
+        proc = subprocess.run(
+            [sys.executable, "-c", snippet],
+            env={**os.environ, "TAG": tag},
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert proc.stdout.strip() == expected
+
+    def test_release_yml_pep440_rejects_malformed_tag(self):
+        release_yml = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(
+            encoding="utf-8"
+        )
+        match = re.search(
+            r"PEP440_VERSION=\"\$\(TAG=\"\$TAG\" python3 - <<'PY'\n(.*?)\n\s*PY\n",
+            release_yml,
+            re.DOTALL,
+        )
+        assert match is not None
+        snippet = textwrap.dedent(match.group(1))
+
+        proc = subprocess.run(
+            [sys.executable, "-c", snippet],
+            env={**os.environ, "TAG": "v0.9.0-invalid"},
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert proc.returncode != 0
+        assert "Unsupported release tag format" in proc.stderr
 
     def test_install_sh_contract(self):
         script = REPO_ROOT / "scripts" / "install.sh"
@@ -178,6 +238,8 @@ class TestReleaseArtifactsAndInstallers:
         assert "SMARTBACKUP_VERSION" in content
         assert ".local/bin" in content
         assert "SHA256SUMS.txt" in content
+        assert "/releases/download/" in content
+        assert "Verified SHA-256 checksum" in content
 
     def test_install_ps1_contract_and_syntax(self):
         script = REPO_ROOT / "scripts" / "install.ps1"
@@ -188,6 +250,8 @@ class TestReleaseArtifactsAndInstallers:
         assert "smartbackup-windows-x86_64.exe" in content
         assert "SMARTBACKUP_VERSION" in content
         assert "SHA256SUMS.txt" in content
+        assert "/releases/download/" in content
+        assert "Verified SHA-256 checksum" in content
 
         if platform.system() == "Windows":
             ps_check = (
