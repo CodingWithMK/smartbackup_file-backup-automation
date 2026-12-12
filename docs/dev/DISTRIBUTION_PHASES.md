@@ -40,16 +40,19 @@
 
 ### Phase 3: Ersten Binary-Release veröffentlichen & One-Line-Installer testen
 
-* [ ] **Release-Tag setzen & pushen:** Version in `pyproject.toml` und `src/smartbackup/__init__.py` angleichen, Tag pushen (z. B. `git tag v0.9.0 && git push origin v0.9.0`) und GitHub Release abwarten.
+* [x] **Pre-Release-Tag `v0.9.0-rc.1` setzen & pushen:** Version in `pyproject.toml` und `src/smartbackup/_version.py` auf `0.9.0rc1` angeglichen, PEP-440-Tag-Parität in `.github/workflows/release.yml` ergänzt, über `chore/release-v0.9.0-rc.1` → `main` (`e404574`) mit grüner CI auf allen OS-Runnern gemergt und `v0.9.0-rc.1` als GitHub Pre-Release mit allen 6 Assets (`smartbackup-linux-x86_64`, `smartbackup-macos-arm64`, `smartbackup-windows-x86_64.exe`, `SHA256SUMS.txt`, `install.sh`, `install.ps1`) veröffentlicht.
 
 
-* [ ] **Blank-PC / `curl`-Installation testen:** Auf Linux/macOS den Einzeiler (`curl -fsSL ... | sh`) in einer sauberen Umgebung testen und prüfen, ob `smartbackup` über `PATH` direkt funktioniert.
+* [ ] **Blank-PC / `curl`-Installation testen (Linux & macOS):** Auf einer sauberen Linux-/macOS-Umgebung den Einzeiler gegen `v0.9.0-rc.1` (`curl -fsSL ... | SMARTBACKUP_VERSION=v0.9.0-rc.1 sh` bzw. `sh verify-rc-unix.sh`) testen und prüfen, ob `smartbackup` über `PATH` direkt funktioniert *(CI-Sandbox-Smoke-Tests auf `ubuntu-latest` und `macos-latest` bereits grün)*.
 
 
-* [ ] **PowerShell-Installation testen:** Auf Windows `install.ps1` (`irm ... | iex`) testen und `PATH`-Eintrag sowie `smartbackup --version` und `smartbackup --select` prüfen.
+* [x] **PowerShell-Installation testen (Windows):** Live gegen `v0.9.0-rc.1` über `install.ps1` (`irm ... | iex`) in isoliertem Temp-Verzeichnis getestet — SHA-256-Prüfsumme bestätigt, `PATH`-Eintrag verifiziert, `smartbackup --version` (`0.9.0rc1`), `--help` und Python-freier Zero-Write-`--dry-run` erfolgreich *(interaktives `--select` bei Bedarf zusätzlich in einer echten TTY-Shell testen)*.
 
 
-* [ ] **Landing Page & `README.md` aktualisieren:** `curl`- und PowerShell-Befehle sowie Feature-Übersicht (inkl. `--select`) sauber verlinken.
+* [x] **Landing Page & `README.md` aktualisieren:** `curl`- und PowerShell-Befehle (inkl. korrigierter POSIX-`SMARTBACKUP_VERSION`-Übergabe), Feature-Übersicht (inkl. `--select`) sowie Haftungsausschluss/Disclaimer in `README.md`, `docs/i18n/README.tr.md` und `docs/i18n/README.de.md` aktualisiert (öffentliche Install-Links bleiben auf stabilem `/releases/latest`).
+
+
+* [ ] **Stabiles Release `v0.9.0` promoten:** Nach erfolgreicher Linux-/macOS-Prüfung Version von `0.9.0rc1` auf `0.9.0` anheben, `docs/CHANGELOG.md` finalisieren und stabilen Tag `v0.9.0` veröffentlichen.
 
 
 
