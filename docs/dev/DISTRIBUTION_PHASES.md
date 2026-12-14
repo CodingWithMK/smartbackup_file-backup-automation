@@ -43,16 +43,19 @@
 * [x] **Pre-Release-Tag `v0.9.0-rc.1` setzen & pushen:** Version in `pyproject.toml` und `src/smartbackup/_version.py` auf `0.9.0rc1` angeglichen, PEP-440-Tag-Parität in `.github/workflows/release.yml` ergänzt, über `chore/release-v0.9.0-rc.1` → `main` (`e404574`) mit grüner CI auf allen OS-Runnern gemergt und `v0.9.0-rc.1` als GitHub Pre-Release mit allen 6 Assets (`smartbackup-linux-x86_64`, `smartbackup-macos-arm64`, `smartbackup-windows-x86_64.exe`, `SHA256SUMS.txt`, `install.sh`, `install.ps1`) veröffentlicht.
 
 
-* [ ] **Blank-PC / `curl`-Installation testen (Linux & macOS):** Auf einer sauberen Linux-/macOS-Umgebung den Einzeiler gegen `v0.9.0-rc.1` (`curl -fsSL ... | SMARTBACKUP_VERSION=v0.9.0-rc.1 sh` bzw. `sh verify-rc-unix.sh`) testen und prüfen, ob `smartbackup` über `PATH` direkt funktioniert *(CI-Sandbox-Smoke-Tests auf `ubuntu-latest` und `macos-latest` bereits grün)*.
+* [x] **Pre-Release-Tag `v0.9.0-rc.2` setzen & pushen (macOS `x86_64` & Windows 11 `arm64`):** Release-Matrix auf alle 5 Binaries (`smartbackup-linux-x86_64`, `smartbackup-macos-arm64`, `smartbackup-macos-x86_64`, `smartbackup-windows-x86_64.exe`, `smartbackup-windows-arm64.exe`) inkl. `setup-python`-Architektur-Pinning und PE/Mach-O/ELF-Header-Prüfung erweitert, Windows-ARM64-Auto-Erkennung in `scripts/install.ps1` ergänzt, Version auf `0.9.0rc2` angehoben und `v0.9.0-rc.2` getaggt & gepusht.
 
 
-* [x] **PowerShell-Installation testen (Windows):** Live gegen `v0.9.0-rc.1` über `install.ps1` (`irm ... | iex`) in isoliertem Temp-Verzeichnis getestet — SHA-256-Prüfsumme bestätigt, `PATH`-Eintrag verifiziert, `smartbackup --version` (`0.9.0rc1`), `--help` und Python-freier Zero-Write-`--dry-run` erfolgreich *(interaktives `--select` bei Bedarf zusätzlich in einer echten TTY-Shell testen)*.
+* [ ] **Blank-PC / `curl`-Installation testen (Linux & macOS):** Auf einer sauberen Linux-/macOS-Umgebung (`arm64` & Intel `x86_64`) den Einzeiler gegen `v0.9.0-rc.2` (`curl -fsSL ... | SMARTBACKUP_VERSION=v0.9.0-rc.2 sh` bzw. `sh verify-rc-unix.sh`) testen und prüfen, ob `smartbackup` über `PATH` direkt funktioniert *(CI-Sandbox-Smoke-Tests auf `ubuntu-latest` und `macos-latest` bereits grün; lokaler Intel-macOS-PyInstaller-Build + Mach-O-`x86_64`-Header-Check ebenfalls grün)*.
 
 
-* [x] **Landing Page & `README.md` aktualisieren:** `curl`- und PowerShell-Befehle (inkl. korrigierter POSIX-`SMARTBACKUP_VERSION`-Übergabe und vorübergehendem `v0.9.0-rc.1`-Pin für PowerShell bis zum stabilen `v0.9.0`-Release), Feature-Übersicht (inkl. `--select`) sowie Haftungsausschluss/Disclaimer in `README.md`, `docs/i18n/README.tr.md` und `docs/i18n/README.de.md` aktualisiert.
+* [x] **PowerShell-Installation testen (Windows):** Live gegen `v0.9.0-rc.1` über `install.ps1` (`irm ... | iex`) in isoliertem Temp-Verzeichnis getestet — SHA-256-Prüfsumme bestätigt, `PATH`-Eintrag verifiziert, `smartbackup --version` (`0.9.0rc1`), `--help` und Python-freier Zero-Write-`--dry-run` erfolgreich *(zusätzlich gegen `v0.9.0-rc.2` auf Windows 11 `arm64` sowie interaktives `--select` in einer echten TTY-Shell testen)*.
 
 
-* [ ] **Stabiles Release `v0.9.0` promoten:** Nach erfolgreicher Linux-/macOS-Prüfung Version von `0.9.0rc1` auf `0.9.0` anheben, `docs/CHANGELOG.md` finalisieren und stabilen Tag `v0.9.0` veröffentlichen.
+* [x] **Landing Page & `README.md` aktualisieren:** `curl`- und PowerShell-Befehle (inkl. korrigierter POSIX-`SMARTBACKUP_VERSION`-Übergabe, 5 Zielarchitekturen und vorübergehendem `v0.9.0-rc.2`-Pin für PowerShell bis zum stabilen `v0.9.0`-Release), Feature-Übersicht (inkl. `--select`) sowie Haftungsausschluss/Disclaimer in `README.md`, `docs/i18n/README.tr.md` und `docs/i18n/README.de.md` aktualisiert.
+
+
+* [ ] **Stabiles Release `v0.9.0` promoten:** Nach erfolgreicher Linux-/macOS-/Windows-ARM64-Prüfung Version von `0.9.0rc2` auf `0.9.0` anheben, `docs/CHANGELOG.md` finalisieren und stabilen Tag `v0.9.0` veröffentlichen.
 
 
 
