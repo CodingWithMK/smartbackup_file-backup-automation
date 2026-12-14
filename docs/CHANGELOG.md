@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Expanded Standalone Binary Targets (macOS Intel `x86_64` & Windows 11 `arm64`)**:
+  - Extended `.github/workflows/release.yml` `build-binaries` matrix with `macos-15-intel`
+    (`smartbackup-macos-x86_64`) and `windows-11-arm` (`smartbackup-windows-arm64.exe`)
+    alongside `ubuntu-latest`, `macos-latest`, and `windows-latest`.
+  - Pinned `actions/setup-python@v5` `architecture` (`x64` / `arm64`), validated active Python
+    interpreter architecture parity, and added post-build PE/Mach-O/ELF binary header
+    architecture verification before sandbox smoke tests.
+  - Updated `scripts/install.ps1` (`Resolve-ReleaseAssetName`) to detect native Windows CPU
+    architecture (`x86_64` vs `arm64`) reliably across Windows PowerShell 5.1 (including
+    emulated/WOW64 shells) and PowerShell 7+ and download the matching standalone binary.
+
 ## [0.9.0-rc.1] - 2026-12-12
 
 > Pre-release candidate (`0.9.0rc1`) for `v0.9.0` — first standalone cross-platform binary release on GitHub Releases.

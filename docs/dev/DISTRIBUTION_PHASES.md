@@ -27,10 +27,10 @@
 * [x] Versionsabgleich zwischen Git-Tag (`v*`), `pyproject.toml` und `src/smartbackup/__init__.py` aktiv.
 
 
-* [x] Standalone-Single-File-Binaries (z. B. via PyInstaller, ohne Runtime-Zwang auf `uv`) für Linux, macOS und Windows werden gebaut.
+* [x] Standalone-Single-File-Binaries (z. B. via PyInstaller, ohne Runtime-Zwang auf `uv`) für Linux (`x86_64`), macOS (`arm64` & `x86_64` via `macos-15-intel`) und Windows (`x86_64` & `arm64` via `windows-11-arm`) werden inkl. Python-Architektur-Pinning und PE/Mach-O/ELF-Header-Prüfung gebaut.
 
 
-* [x] `SHA256SUMS.txt` sowie `scripts/install.sh` und `scripts/install.ps1` werden erstellt bzw. an das GitHub Release angehängt.
+* [x] `SHA256SUMS.txt` sowie `scripts/install.sh` (macOS `arm64`/`x86_64`, Linux `x86_64`) und `scripts/install.ps1` (Windows `x86_64`/`arm64` Auto-Erkennung) werden erstellt bzw. an das GitHub Release angehängt.
 
 
 

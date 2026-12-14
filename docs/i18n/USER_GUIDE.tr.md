@@ -70,7 +70,9 @@ Bu kılavuzdaki tüm örnekler `smartbackup` komutunu kullanır. Paketi kurmadan
 
 ### Seçenek 1 — Tek Satırda Bağımsız İkili Dosya Kurulumu (Python Gerektirmez)
 
-Temiz bir makinede doğrudan [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) üzerinden önceden derlenmiş tek dosyalık çalıştırılabilir uygulamayı kurun — Python, `pip` veya `uv` gerekmez. Her iki kurucu da indirilen dosyayı `SHA256SUMS.txt` ile doğrular:
+Temiz bir makinede doğrudan [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) üzerinden önceden derlenmiş tek dosyalık çalıştırılabilir uygulamayı kurun — Python, `pip` veya `uv` gerekmez. Her iki kurucu da CPU mimarinizi otomatik olarak algılar ve indirilen dosyayı `SHA256SUMS.txt` ile doğrular:
+
+- **Önceden derlenmiş hedefler:** Linux (`x86_64`), macOS (Apple Silicon `arm64` ve Intel `x86_64`), Windows (`x86_64` ve Windows 11 `arm64`).
 
 **macOS & Linux (`curl`):**
 

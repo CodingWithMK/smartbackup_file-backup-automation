@@ -71,7 +71,10 @@ your backups:
 
 ### Option 1 — One-Line Standalone Install (No Python Required)
 
-Install the standalone prebuilt binary directly from [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) on a fresh machine — no Python, `pip`, or `uv` needed:
+Install the standalone prebuilt binary directly from [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) on a fresh machine — no Python, `pip`, or `uv` needed. Both installers auto-detect your CPU architecture and verify SHA-256 checksums:
+
+- **macOS** (Apple Silicon `arm64` & Intel `x86_64`) and **Linux** (`x86_64`) via `install.sh`
+- **Windows** (`x86_64` & Windows 11 `arm64`) via `install.ps1`
 
 **macOS & Linux (`curl`):**
 ```bash

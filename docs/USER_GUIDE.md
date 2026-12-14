@@ -68,7 +68,9 @@ every example also works verbatim via `python main.py` (from the repo root) or
 
 ### Option 1 — One-Line Standalone Binary Install (No Python Required)
 
-Install the prebuilt single-file executable from [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) on a clean machine — no Python, `pip`, or `uv` needed. Both installers verify the downloaded binary against `SHA256SUMS.txt`:
+Install the prebuilt single-file executable from [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) on a clean machine — no Python, `pip`, or `uv` needed. Both installers automatically detect your CPU architecture and verify the downloaded binary against `SHA256SUMS.txt`:
+
+- **Prebuilt targets:** Linux (`x86_64`), macOS (Apple Silicon `arm64` & Intel `x86_64`), Windows (`x86_64` & Windows 11 `arm64`).
 
 **macOS & Linux (`curl`):**
 

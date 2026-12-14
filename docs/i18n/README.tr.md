@@ -73,7 +73,10 @@ yedeklemeleriniz:
 
 ### Seçenek 1 — Tek Satırda Bağımsız Kurulum (Python Gerektirmez)
 
-Temiz bir makinede doğrudan [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) üzerinden önceden derlenmiş bağımsız çalıştırılabilir dosyayı kurun — Python, `pip` veya `uv` gerekmez:
+Temiz bir makinede doğrudan [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) üzerinden önceden derlenmiş bağımsız çalıştırılabilir dosyayı kurun — Python, `pip` veya `uv` gerekmez. Her iki kurucu da CPU mimarisini otomatik algılar ve SHA-256 sağlama toplamlarını doğrular:
+
+- **macOS** (Apple Silicon `arm64` ve Intel `x86_64`) ile **Linux** (`x86_64`) için `install.sh`
+- **Windows** (`x86_64` ve Windows 11 `arm64`) için `install.ps1`
 
 **macOS & Linux (`curl`):**
 ```bash

@@ -33,7 +33,7 @@ SmartBackup is a **cross-platform, incremental backup system for developers** th
 | Runtime dependencies | 2 (`rich>=13.0.0`, `typer>=0.9.0`) |
 | Modules/packages | 37 Python files across 6 packages (`smartbackup`, `cli`, `core`, `manifest`, `platform`, `ui`) |
 | Entry points | `main.py`, `python -m smartbackup`, `smartbackup` CLI, PyInstaller standalone binary |
-| Supported platforms | Windows, macOS, Linux (verified on `windows-latest`, `macos-latest`, `ubuntu-latest`) |
+| Supported platforms | Windows (`x86_64`, `arm64`), macOS (`arm64`, `x86_64`), Linux (`x86_64`) — CI on `windows-latest`, `macos-latest`, `ubuntu-latest`; release builds add `macos-15-intel` & `windows-11-arm` |
 
 ---
 
@@ -1252,7 +1252,7 @@ smartbackup daemon uninstall
 
 `.github/workflows/release.yml` triggers on `v*` git tags or manual `workflow_dispatch`:
 1. **`verify` job**: asserts version parity (`tag == pyproject.toml == smartbackup.__version__ == smartbackup.cli.__version__`), runs `ruff check`, and runs full `pytest -v`.
-2. **`build-binaries` matrix** (`ubuntu-latest`, `macos-latest`, `windows-latest`): builds single-file executables via `PyInstaller --onefile --collect-submodules smartbackup --collect-submodules rich._unicode_data main.py`, then executes an isolated sandbox smoke test verifying `--version`, `--help` (`--dry-run`, `--select`, `--manifest-format`), backup, `--verify`, and `restore`.
+2. **`build-binaries` matrix** (`ubuntu-latest` → `linux-x86_64`, `macos-latest` → `macos-arm64`, `macos-15-intel` → `macos-x86_64`, `windows-latest` → `windows-x86_64.exe`, `windows-11-arm` → `windows-arm64.exe`): pins `actions/setup-python@v5` architecture (`x64`/`arm64`), verifies interpreter architecture parity, builds single-file executables via `PyInstaller --onefile --collect-submodules smartbackup --collect-submodules rich._unicode_data main.py`, validates the compiled PE/Mach-O/ELF machine header, and executes an isolated sandbox smoke test verifying `--version`, `--help` (`--dry-run`, `--select`, `--manifest-format`), backup, `--verify`, and `restore`.
 3. **`publish-release` job**: generates `SHA256SUMS.txt`, stages `scripts/install.sh` and `scripts/install.ps1`, and publishes the GitHub Release via `softprops/action-gh-release@v2`.
 
 ---

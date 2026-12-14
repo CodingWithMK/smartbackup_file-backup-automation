@@ -73,7 +73,10 @@ Schon einmal versucht, den Ordner `Documents` zu sichern, und dann stundenlang a
 
 ### Option 1 — Einzeilige Standalone-Installation (Kein Python erforderlich)
 
-Installiere die vorgefertigte eigenständige Binärdatei direkt aus den [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) auf einem frischen System — kein Python, `pip` oder `uv` nötig:
+Installiere die vorgefertigte eigenständige Binärdatei direkt aus den [GitHub Releases](https://github.com/CodingWithMK/smartbackup_file-backup-automation/releases) auf einem frischen System — kein Python, `pip` oder `uv` nötig. Beide Installer erkennen die CPU-Architektur automatisch und prüfen SHA-256-Prüfsummen:
+
+- **macOS** (Apple Silicon `arm64` & Intel `x86_64`) und **Linux** (`x86_64`) über `install.sh`
+- **Windows** (`x86_64` & Windows 11 `arm64`) über `install.ps1`
 
 **macOS & Linux (`curl`):**
 ```bash
