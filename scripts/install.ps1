@@ -17,23 +17,37 @@ try {
 }
 
 $Repo = "CodingWithMK/smartbackup_file-backup-automation"
-$AssetName = "smartbackup-windows-x86_64.exe"
 $InstallDir = if ($env:SMARTBACKUP_INSTALL_DIR) {
     $env:SMARTBACKUP_INSTALL_DIR
 } else {
     Join-Path $env:LOCALAPPDATA "Programs\SmartBackup"
 }
 
-function Assert-SupportedArchitecture {
-    $arch = $env:PROCESSOR_ARCHITECTURE
+function Resolve-ReleaseAssetName {
+    $arch = $null
     if ($env:PROCESSOR_ARCHITEW6432) {
-        $arch = $env:PROCESSOR_ARCHITEW6432
+        $arch = $env:PROCESSOR_ARCHITEW6432.Trim().ToUpperInvariant()
+    } elseif ($env:PROCESSOR_ARCHITECTURE) {
+        $arch = $env:PROCESSOR_ARCHITECTURE.Trim().ToUpperInvariant()
     }
+
+    if (-not $arch -or $arch -notin @("AMD64", "X64", "ARM64")) {
+        try {
+            $runtimeArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToUpperInvariant()
+            if ($runtimeArch) {
+                $arch = $runtimeArch
+            }
+        } catch {
+            # Ignore on older PowerShell 5.1 / .NET Framework hosts without RuntimeInformation
+        }
+    }
+
     switch ($arch) {
-        "AMD64" { return }
-        "ARM64" { return } # Windows ARM64 runs x86_64 binaries via built-in emulation
+        "AMD64" { return "smartbackup-windows-x86_64.exe" }
+        "X64"   { return "smartbackup-windows-x86_64.exe" }
+        "ARM64" { return "smartbackup-windows-arm64.exe" }
         default {
-            throw "Unsupported Windows architecture '$arch'. SmartBackup standalone binaries require 64-bit Windows (x86_64)."
+            throw "Unsupported Windows CPU architecture '$arch' (expected X64/AMD64 or ARM64)."
         }
     }
 }
@@ -109,7 +123,7 @@ function Add-ToUserPath {
     }
 }
 
-Assert-SupportedArchitecture
+$AssetName = Resolve-ReleaseAssetName
 
 $BaseUrl = Get-BaseDownloadUrl
 $BinaryUrl = "$BaseUrl/$AssetName"
@@ -126,7 +140,7 @@ try {
     try {
         Invoke-WebRequest -Uri $BinaryUrl -OutFile $TempBinary -UseBasicParsing
     } catch {
-        throw "Failed to download $BinaryUrl. Verify the release exists at https://github.com/$Repo/releases. Details: $($_.Exception.Message)"
+        throw "Failed to download $BinaryUrl. Verify that asset '$AssetName' exists in the release at https://github.com/$Repo/releases. Details: $($_.Exception.Message)"
     }
 
     if (-not (Test-Path $TempBinary) -or (Get-Item $TempBinary).Length -eq 0) {
