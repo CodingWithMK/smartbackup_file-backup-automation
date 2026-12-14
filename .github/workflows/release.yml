@@ -155,12 +155,28 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: linux
+            arch: x86_64
+            python_arch: x64
             ext: ""
           - os: macos-latest
             platform: macos
+            arch: arm64
+            python_arch: arm64
+            ext: ""
+          - os: macos-15-intel
+            platform: macos
+            arch: x86_64
+            python_arch: x64
             ext: ""
           - os: windows-latest
             platform: windows
+            arch: x86_64
+            python_arch: x64
+            ext: ".exe"
+          - os: windows-11-arm
+            platform: windows
+            arch: arm64
+            python_arch: arm64
             ext: ".exe"
 
     steps:
@@ -173,6 +189,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          architecture: ${{ matrix.python_arch }}
           cache: pip
 
       - name: Install package and PyInstaller
@@ -183,29 +200,40 @@ jobs:
       - name: Determine target binary name
         id: target
         shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          EXT: ${{ matrix.ext }}
         run: |
           set -euo pipefail
-          PLATFORM="${{ matrix.platform }}"
-          EXT="${{ matrix.ext }}"
-          if [ "$PLATFORM" = "windows" ]; then
-            ARCH="x86_64"
-          else
-            RAW_ARCH="$(uname -m)"
-            case "$RAW_ARCH" in
-              x86_64|amd64) ARCH="x86_64" ;;
-              arm64|aarch64)
-                if [ "$PLATFORM" = "macos" ]; then
-                  ARCH="arm64"
-                else
-                  ARCH="aarch64"
-                fi
-                ;;
-              *)
-                echo "Unsupported runner architecture: $RAW_ARCH" >&2
-                exit 1
-                ;;
-            esac
-          fi
+          ARCH="$(python - <<'PY'
+          import os
+          import platform
+          import sys
+
+          plat = os.environ["PLATFORM"]
+          expected = os.environ["EXPECTED_ARCH"]
+          raw_machine = (os.environ.get("RAW_MACHINE") or platform.machine()).strip().lower()
+
+          if raw_machine in ("x86_64", "amd64"):
+              detected = "x86_64"
+          elif raw_machine in ("arm64", "aarch64"):
+              detected = "aarch64" if plat == "linux" else "arm64"
+          else:
+              print(f"Unsupported runner/Python architecture: {raw_machine!r}", file=sys.stderr)
+              sys.exit(1)
+
+          if detected != expected:
+              print(
+                  f"Architecture mismatch on {plat}: expected {expected!r}, "
+                  f"but Python reported {raw_machine!r} (normalized to {detected!r}).",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          print(detected)
+          PY
+          )"
           ASSET_NAME="smartbackup-${PLATFORM}-${ARCH}${EXT}"
           echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
           echo "Target asset: $ASSET_NAME"
@@ -228,6 +256,62 @@ jobs:
           DEST="dist/${{ steps.target.outputs.asset_name }}"
           mv "$SRC" "$DEST"
           ls -lh "$DEST"
+
+      - name: Verify binary architecture
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          BINARY_PATH: dist/${{ steps.target.outputs.asset_name }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import struct
+          import sys
+          from pathlib import Path
+
+          plat = os.environ["PLATFORM"]
+          expected = os.environ["EXPECTED_ARCH"]
+          binary_path = os.environ["BINARY_PATH"]
+          data = Path(binary_path).read_bytes()
+
+          if plat == "windows":
+              if len(data) < 0x40 or data[:2] != b"MZ":
+                  sys.exit("Invalid PE header (missing MZ magic)")
+              pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+              if len(data) < pe_offset + 6 or data[pe_offset : pe_offset + 4] != b"PE\x00\x00":
+                  sys.exit("Invalid PE header (missing PE signature)")
+              machine = struct.unpack_from("<H", data, pe_offset + 4)[0]
+              arch_map = {0x8664: "x86_64", 0xAA64: "arm64"}
+              actual = arch_map.get(machine, f"unknown-pe-0x{machine:04x}")
+          elif plat == "macos":
+              if len(data) < 8:
+                  sys.exit("Invalid Mach-O header (file too small)")
+              magic = struct.unpack_from("<I", data, 0)[0]
+              if magic == 0xFEEDFACF:
+                  cputype = struct.unpack_from("<I", data, 4)[0]
+                  arch_map = {0x01000007: "x86_64", 0x0100000C: "arm64"}
+                  actual = arch_map.get(cputype, f"unknown-macho-0x{cputype:08x}")
+              else:
+                  sys.exit(f"Unsupported Mach-O magic: 0x{magic:08x}")
+          elif plat == "linux":
+              if len(data) < 20 or data[:4] != b"\x7fELF":
+                  sys.exit("Invalid ELF header (missing ELF magic)")
+              endian = "<" if data[5] == 1 else ">"
+              e_machine = struct.unpack_from(f"{endian}H", data, 18)[0]
+              arch_map = {0x003E: "x86_64", 0x00B7: "aarch64"}
+              actual = arch_map.get(e_machine, f"unknown-elf-0x{e_machine:04x}")
+          else:
+              sys.exit(f"Unsupported platform: {plat}")
+
+          if actual != expected:
+              sys.exit(
+                  f"Binary architecture mismatch for {binary_path}: "
+                  f"expected {expected!r}, got {actual!r}"
+              )
+          print(f"Verified binary architecture: {binary_path} -> {actual}")
+          PY
 
       - name: Smoke test standalone binary
         shell: bash
