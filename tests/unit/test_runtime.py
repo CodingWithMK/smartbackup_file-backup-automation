@@ -398,6 +398,7 @@ class TestReleaseArtifactsAndInstallers:
         [
             ("v0.9.0", "0.9.0"),
             ("v0.9.0-rc.1", "0.9.0rc1"),
+            ("v0.9.0-rc.2", "0.9.0rc2"),
             ("v0.9.0-rc1", "0.9.0rc1"),
             ("v1.0.0-alpha.2", "1.0.0a2"),
             ("v1.0.0-beta.3", "1.0.0b3"),
