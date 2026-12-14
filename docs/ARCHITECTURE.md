@@ -1133,7 +1133,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on `ubuntu-latest`, `macos-late
 ```bash
 # Method 1: One-line standalone binary (no Python required)
 # macOS / Linux:
-curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | SMARTBACKUP_VERSION=v0.9.0-rc.2 sh
 # Windows (PowerShell):
 $env:SMARTBACKUP_VERSION="v0.9.0-rc.2"; irm https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.ps1 | iex
 

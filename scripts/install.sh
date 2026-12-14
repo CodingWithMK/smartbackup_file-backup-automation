@@ -2,7 +2,7 @@
 # SmartBackup standalone installer for macOS and Linux (no Python/pip/uv required).
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | SMARTBACKUP_VERSION=v0.9.0-rc.2 sh
 #
 # Optional environment variables:
 #   SMARTBACKUP_VERSION      Release tag to install (e.g. v0.9.0); defaults to latest.

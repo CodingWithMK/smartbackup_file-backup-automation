@@ -79,7 +79,7 @@ Installiere die vorgefertigte eigenständige Binärdatei direkt aus den [GitHub 
 **macOS & Linux (`curl`):**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/CodingWithMK/smartbackup_file-backup-automation/main/scripts/install.sh | SMARTBACKUP_VERSION=v0.9.0-rc.2 sh
 ```
 
 **Windows (PowerShell):**

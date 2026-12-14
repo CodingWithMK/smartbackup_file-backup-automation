@@ -52,7 +52,7 @@
 * [x] **PowerShell-Installation testen (Windows):** Live gegen `v0.9.0-rc.1` über `install.ps1` (`irm ... | iex`) in isoliertem Temp-Verzeichnis getestet — SHA-256-Prüfsumme bestätigt, `PATH`-Eintrag verifiziert, `smartbackup --version` (`0.9.0rc1`), `--help` und Python-freier Zero-Write-`--dry-run` erfolgreich *(zusätzlich gegen `v0.9.0-rc.2` auf Windows 11 `arm64` sowie interaktives `--select` in einer echten TTY-Shell testen)*.
 
 
-* [x] **Landing Page & `README.md` aktualisieren:** `curl`- und PowerShell-Befehle (inkl. korrigierter POSIX-`SMARTBACKUP_VERSION`-Übergabe, 5 Zielarchitekturen und vorübergehendem `v0.9.0-rc.2`-Pin für PowerShell bis zum stabilen `v0.9.0`-Release), Feature-Übersicht (inkl. `--select`) sowie Haftungsausschluss/Disclaimer in `README.md`, `docs/i18n/README.tr.md` und `docs/i18n/README.de.md` aktualisiert.
+* [x] **Landing Page & `README.md` aktualisieren:** `curl`- und PowerShell-Befehle (inkl. korrigierter POSIX-`SMARTBACKUP_VERSION`-Übergabe, 5 Zielarchitekturen und vorübergehendem `v0.9.0-rc.2`-Pin für `curl` und PowerShell bis zum stabilen `v0.9.0`-Release), Feature-Übersicht (inkl. `--select`) sowie Haftungsausschluss/Disclaimer in `README.md`, `docs/i18n/README.tr.md` und `docs/i18n/README.de.md` aktualisiert.
 
 
 * [ ] **Stabiles Release `v0.9.0` promoten:** Nach erfolgreicher Linux-/macOS-/Windows-ARM64-Prüfung Version von `0.9.0rc2` auf `0.9.0` anheben, `docs/CHANGELOG.md` finalisieren und stabilen Tag `v0.9.0` veröffentlichen.
